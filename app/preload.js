@@ -12,13 +12,17 @@ function authTicket() {
 }
 
 /* v1.51 提速：初始模板数据（原 app.html 内联 496KB）外置到 init.json。
-   preload 在页面脚本执行前运行，这里用同步 IPC 取回并直接注入 window，
-   使 app.html 顶部的 const INIT = window.__INIT_DATA__ 能同步拿到，不改初始化时序。 */
+   preload 在页面脚本执行前运行，这里用同步 IPC 取回数据。
+   ★ 修复：主窗口开了 contextIsolation + sandbox，preload 里的 window 是隔离世界，
+     直接 window.__INIT_DATA__ = ... 传不到页面(app.html 主世界)，导致白屏。
+     必须用 contextBridge.exposeInMainWorld 暴露，app.html 顶部才能同步拿到。 */
+let __initData = null;
 try {
-  window.__INIT_DATA__ = ipcRenderer.sendSync("pmjs-get-init-sync");
+  __initData = ipcRenderer.sendSync("pmjs-get-init-sync");
 } catch (e) {
-  window.__INIT_DATA__ = null;
+  __initData = null;
 }
+contextBridge.exposeInMainWorld("__INIT_DATA__", __initData);
 
 contextBridge.exposeInMainWorld("pmjsNative", {
   isElectron: true,
