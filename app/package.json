@@ -1,0 +1,56 @@
+{
+  "name": "peiwang-wuliao-jisuanqi",
+  "productName": "配网物料编辑器",
+  "version": "1.0.48",
+  "description": "同力设计专用",
+  "main": "bootstrap.js",
+  "author": "同力设计",
+  "copyright": "Copyright © 2026 同力设计",
+  "scripts": {
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.user.peiwang.material",
+    "files": [
+      "app.html",
+      "init.json",
+      "engine.js",
+      "update_logic.js",
+      "login.html",
+      "icon_512.png",
+      "main.js",
+      "preload.js",
+      "preload-login.js",
+      "auth.js",
+      "updater.js",
+      "accounts.js",
+      "bootstrap.js",
+      "hotupdate.js"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "app.ico",
+      "signAndEditExecutable": false,
+      "electronLanguages": [
+        "zh-CN",
+        "en-US"
+      ]
+    },
+    "nsis": {
+      "artifactName": "配网物料编辑器_安装版_${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "配网物料编辑器",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^22.3.27",
+    "electron-builder": "^24.13.3"
+  }
+}

@@ -1,0 +1,56 @@
+name: 编译旧版 Electron 提速版 EXE
+
+# 手动触发；版本号由触发人填写，只在打包前写入 package.json（不改仓库）。
+# 不碰账号/授权/令牌/上传权限；只编译 + 打包 + 上传构建产物。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（如 2.0.0；写入 package.json，不改仓库）'
+        required: true
+        default: '2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 写入版本号
+        shell: pwsh
+        run: |
+          $ver = "${{ inputs.version }}"
+          $path = "package.json"
+          $json = Get-Content $path -Raw | ConvertFrom-Json
+          $json.version = $ver
+          $json | ConvertTo-Json -Depth 12 | Set-Content $path -Encoding UTF8
+          Write-Host "version => $ver"
+
+      - name: 安装依赖
+        shell: pwsh
+        run: npm install
+
+      - name: 打包 NSIS 安装版
+        shell: pwsh
+        run: |
+          npx electron-builder --win nsis
+          if ($LASTEXITCODE -ne 0) { throw "打包失败，退出码 $LASTEXITCODE" }
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: 配网物料编辑器_提速版_${{ inputs.version }}
+          path: app/dist/*.exe
+          if-no-files-found: error

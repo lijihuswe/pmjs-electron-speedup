@@ -1,0 +1,8 @@
+# 测试快照 / 测试脚本（含绝对路径与工程结构，不上云）
+golden_after/
+test_health_new.js
+
+# 编译产物 / 依赖
+node_modules/
+dist/
+*.log

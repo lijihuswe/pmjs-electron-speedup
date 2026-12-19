@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<title>登录 - 配网物料编辑器</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 13px/1.5 "Microsoft YaHei", "微软雅黑", sans-serif;
+    background: linear-gradient(150deg, #1f4e79 0%, #2c6699 55%, #3a7fb8 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: #222; overflow: hidden;
+    -webkit-app-region: drag;
+  }
+  /* 卡片：最高不超过窗口，内部滚动 —— 这样无论窗口高度多少都不会被切掉 */
+  .card {
+    width: 392px; max-height: calc(100vh - 16px);
+    display: flex; flex-direction: column;
+    background: #fff; border-radius: 10px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .34);
+    -webkit-app-region: no-drag; overflow: hidden;
+  }
+  .head { padding: 24px 30px 0; flex: 0 0 auto; }
+  .body { padding: 0 30px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; }
+  .body::-webkit-scrollbar { width: 8px; }
+  .body::-webkit-scrollbar-thumb { background: #cfd8e3; border-radius: 4px; }
+  .foot2 { padding: 0 30px 20px; flex: 0 0 auto; background: #fff; }
+
+  h1 { font-size: 17px; margin: 0 0 4px; color: #1f4e79; text-align: center; font-weight: 600; }
+  .sub { font-size: 12px; color: #888; text-align: center; margin-bottom: 18px; }
+
+  label { display: block; font-size: 12px; color: #666; margin: 0 0 5px 2px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 9px 11px; border: 1px solid #cfd8e3; border-radius: 5px;
+    font: inherit; font-size: 14px; margin-bottom: 12px; outline: none;
+    background: #fff; transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus, input[type=password]:focus {
+    border-color: #1f4e79; box-shadow: 0 0 0 3px rgba(31, 78, 121, .12);
+  }
+  input:disabled { background: #f2f4f7; color: #999; }
+
+  /* 错误/提示：单行高度自适应，不再用固定 min-height 撑高 */
+  .err { color: #c0392b; font-size: 12px; margin: 0 0 10px; line-height: 1.5; display: none; }
+  .err.on { display: block; }
+  .err.ok { color: #1a7f37; }
+  .err.warn { color: #b26a00; }
+
+  .btnrow { display: flex; gap: 10px; }
+  button {
+    flex: 1; padding: 10px 0; border: none; border-radius: 5px;
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  #ok { background: #1f4e79; color: #fff; font-weight: 600; }
+  #ok:hover { background: #2c6699; }
+  #ok:disabled { background: #9bb4c9; cursor: default; }
+  #cancel { background: #eef1f5; color: #444; flex: 0 0 92px; }
+  #cancel:hover { background: #e2e7ee; }
+
+  /* 设备授权区：只有一个折叠条，点开才展开，避免把登录框撑长 */
+  #devBox { margin: 0 0 10px; border: 1px solid #e2d3b8; background: #fffaf0; border-radius: 5px; display: none; }
+  #devBox.on { display: block; }
+  #devBox .bar {
+    display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+    font-size: 12px; color: #8a6d3b; cursor: pointer; user-select: none;
+  }
+  #devBox .bar .arrow { font-size: 10px; transition: transform .15s; }
+  #devBox.open .bar .arrow { transform: rotate(90deg); }
+  #devBox .bar .tag {
+    margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 9px;
+    background: #f0c36d; color: #6b4c00;
+  }
+  #devBox .pane { display: none; padding: 0 10px 10px; }
+  #devBox.open .pane { display: block; }
+
+  .devId {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    background: #fff; border: 1px solid #e6ddc9; border-radius: 5px; padding: 7px 9px;
+  }
+  .devId .k { font-size: 11.5px; color: #8a7c62; white-space: nowrap; }
+  .devId .v {
+    font-family: Consolas, "Courier New", monospace; font-size: 14px; letter-spacing: .5px;
+    color: #1f4e79; font-weight: 600; flex: 1; word-break: break-all;
+  }
+  .devId button {
+    flex: 0 0 auto; padding: 4px 9px; font-size: 12px;
+    background: #e8f1f8; color: #1f4e79; border-radius: 4px;
+  }
+  .licrow { display: flex; gap: 8px; }
+  .licrow input { margin-bottom: 0; flex: 1; font-size: 13px; padding: 7px 9px; }
+  .licrow button {
+    flex: 0 0 76px; padding: 0; font-size: 13px;
+    background: #1a7f37; color: #fff; font-weight: 600; border-radius: 5px;
+  }
+  .hint { font-size: 11.5px; color: #8b95a1; line-height: 1.6; margin-top: 8px; }
+  .foot { text-align: center; font-size: 11px; color: #aab4bf; margin-top: 10px; }
+  /* v1.45 署名：从启动「选择模板文件」弹窗挪到这里 —— 那个弹窗现在只在
+     首次部署且云端拉不到模板时才出现，日常看不见；登录窗是每次打开必经的第一屏。
+     金色小字右下角，低调但每次都在；深夜模式换暗金。 */
+  .credit { text-align: right; font-size: 10.5px; font-weight: 700; letter-spacing: .3px;
+            color: #b8860b; margin-top: 7px; opacity: .9; user-select: none; }
+  html[data-theme="dark"] .credit { color: #d9a93c; opacity: .8; }
+  /* ================= 深夜模式 =================
+     跟随主界面的「白天 / 深夜」选择（同一个 localStorage 键 pmjs_theme_v1）：
+     主界面切到深夜后，下次打开登录窗也是深色，不会白一下。 */
+  html[data-theme="dark"] body { background:linear-gradient(150deg,#08131c 0%,#0e2434 55%,#143b52 100%); color:#d7dee7; }
+  html[data-theme="dark"] .card { background:#232a32; box-shadow:0 18px 48px rgba(0,0,0,.6); }
+  html[data-theme="dark"] .foot2 { background:#232a32; }
+  html[data-theme="dark"] h1 { color:#8cc4f5; }
+  html[data-theme="dark"] .sub { color:#8d99a6; }
+  html[data-theme="dark"] label { color:#a8b3bf; }
+  html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password] {
+    background:#171c22; color:#e6edf5; border-color:#3a4653; }
+  html[data-theme="dark"] input[type=text]:focus, html[data-theme="dark"] input[type=password]:focus {
+    border-color:#5a8fc4; box-shadow:0 0 0 3px rgba(90,143,196,.3); }
+  html[data-theme="dark"] input:disabled { background:#1b2027; color:#6f7a86; }
+  html[data-theme="dark"] #cancel { background:#39434e; color:#d7dee7; }
+  html[data-theme="dark"] #cancel:hover { background:#44505c; }
+  html[data-theme="dark"] .err { color:#ff7b72; }
+  html[data-theme="dark"] .err.ok { color:#5fd08a; }
+  html[data-theme="dark"] .err.warn { color:#e0a94a; }
+  html[data-theme="dark"] #devBox { background:#2a2418; border-color:#5c4a22; }
+  html[data-theme="dark"] #devBox .bar { color:#d8b465; }
+  html[data-theme="dark"] #devBox .bar .tag { background:#8a6a25; color:#ffe6a8; }
+  html[data-theme="dark"] .devId { background:#1b2027; border-color:#3a4030; }
+  html[data-theme="dark"] .devId .k { color:#a8946c; }
+  html[data-theme="dark"] .devId .v { color:#8cc4f5; }
+  html[data-theme="dark"] .devId button { background:#24384a; color:#8cc4f5; }
+  html[data-theme="dark"] .hint { color:#8d99a6; }
+  html[data-theme="dark"] .foot { color:#6f7a86; }
+  html[data-theme="dark"] .body::-webkit-scrollbar-thumb { background:#3a4653; }
+  /* 版本停用提示：只说明情况，不给下载入口（升级包由管理员线下发） */
+  #upBox { display: none; border: 1px solid #e0b4ae; background: #fdf3f2; border-radius: 6px;
+           padding: 10px 12px; margin: 0 0 12px; }
+  #upBox.on { display: block; }
+  #upBox .up-t { font-size: 13px; font-weight: 600; color: #a5281b; margin-bottom: 4px; }
+  #upBox .up-d { font-size: 12px; color: #7a4a44; line-height: 1.55; }
+  #upBox .up-note { font-size: 11px; color: #8a6a66; margin-top: 6px; line-height: 1.55; }
+  html[data-theme="dark"] #upBox { background: #2e1d1c; border-color: #6b3a34; }
+  html[data-theme="dark"] #upBox .up-t { color: #ff8a80; }
+  html[data-theme="dark"] #upBox .up-d { color: #d8b4ae; }
+  html[data-theme="dark"] #upBox .up-note { color: #a0817c; }
+
+  /* ================= 账号同步状态条 =================
+     只在两种情况下出现：正在用云端账号（显示"已同步"）、或者很久没校验了。
+     没配过云端的机器完全不显示，不打扰。 */
+  /* ★ v1.45c：状态条按用户要求永久隐藏（后台自动校验/同步照常，只是不再显示） */
+  #syncBar { display: none !important; }
+  #syncBar { display: none; align-items: center; gap: 6px; font-size: 11.5px;
+             padding: 6px 10px; margin: 0 0 10px; border-radius: 5px;
+             background: #f1f6fb; color: #4a6f8f; line-height: 1.5; }
+  #syncBar.on { display: flex; }
+  #syncBar.warn { background: #fff8e6; color: #8a6d3b; }
+  #syncBar .dot { width: 6px; height: 6px; border-radius: 50%; background: #4a9d6a; flex: 0 0 auto; }
+  #syncBar.warn .dot { background: #d08d1a; }
+  #syncBar .t { flex: 1; }
+  #syncBar button { flex: 0 0 auto; padding: 2px 8px; font-size: 11px; border-radius: 4px;
+                    background: #e2ecf6; color: #1f4e79; border: none; cursor: pointer; }
+  #syncBar button:hover { background: #d3e2f2; }
+  html[data-theme="dark"] #syncBar { background: #1c2a35; color: #8fb6d4; }
+  html[data-theme="dark"] #syncBar.warn { background: #3a2f16; color: #e0c07a; }
+  html[data-theme="dark"] #syncBar button { background: #24384a; color: #8cc4f5; }
+
+  /* ================= 底部小链接 ================= */
+  .links { display: flex; justify-content: center; gap: 14px; margin-top: 8px; }
+  .links a { font-size: 11.5px; color: #7b8b9c; text-decoration: none; cursor: pointer;
+             padding: 2px 3px; border-radius: 3px; }
+  .links a:hover { color: #1f4e79; background: #eef4fa; }
+  html[data-theme="dark"] .links a { color: #7d8b99; }
+  html[data-theme="dark"] .links a:hover { color: #8cc4f5; background: #24384a; }
+
+  /* ================= 弹层（用户管理 / 改密码） =================
+     放在登录卡片外面，盖住整窗 —— 登录卡片本身很窄，塞不进表格。 */
+  #mask { position: fixed; inset: 0; background: rgba(12, 20, 28, .52); display: none;
+          align-items: center; justify-content: center; z-index: 60; padding: 12px;
+          -webkit-app-region: no-drag; }
+  #mask.on { display: flex; }
+  .sheet { width: 100%; max-width: 600px; max-height: calc(100vh - 24px); background: #fff;
+           border-radius: 10px; display: flex; flex-direction: column; overflow: hidden;
+           box-shadow: 0 18px 48px rgba(0, 0, 0, .45); }
+  .sh-head { display: flex; align-items: center; padding: 13px 18px; flex: 0 0 auto;
+             border-bottom: 1px solid #e6ebf1; font-size: 14px; font-weight: 600; color: #1f4e79; }
+  .sh-head .sub2 { font-size: 11.5px; color: #9aa6b2; font-weight: 400; margin-left: 8px; }
+  .sh-x { margin-left: auto; width: 28px; height: 28px; border: none; background: transparent;
+          font-size: 18px; line-height: 1; color: #8b95a1; cursor: pointer; border-radius: 4px; }
+  .sh-x:hover { background: #eef1f5; color: #444; }
+  .sh-body { padding: 14px 18px; overflow-y: auto; flex: 1 1 auto; min-height: 80px; }
+  .sh-body::-webkit-scrollbar { width: 8px; }
+  .sh-body::-webkit-scrollbar-thumb { background: #cfd8e3; border-radius: 4px; }
+  .sh-foot { padding: 0 18px 14px; display: flex; gap: 10px; flex: 0 0 auto; }
+  .sh-foot button { flex: 1; padding: 9px 0; font-size: 13px; border-radius: 5px; border: none; cursor: pointer; }
+  .btn-main { background: #1f4e79; color: #fff; font-weight: 600; }
+  .btn-main:hover { background: #2c6699; }
+  .btn-main:disabled { background: #9bb4c9; cursor: default; }
+  .btn-2nd { background: #eef1f5; color: #444; }
+  .btn-2nd:hover { background: #e2e7ee; }
+
+  .mnote { font-size: 11.5px; color: #8b95a1; line-height: 1.65; margin: 0 0 10px; }
+  .merr { font-size: 12px; color: #c0392b; line-height: 1.55; margin: 0 0 8px; display: none; }
+  .merr.on { display: block; }
+  .merr.ok { color: #1a7f37; }
+
+  .ulist { border: 1px solid #e6ebf1; border-radius: 6px; overflow: hidden; }
+  .urow { display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+          border-bottom: 1px solid #eef1f5; font-size: 12.5px; }
+  .urow:last-child { border-bottom: none; }
+  .urow .nm { font-weight: 600; color: #1f2937; min-width: 76px; word-break: break-all; }
+  .urow .meta { flex: 1; color: #8b95a1; font-size: 11.5px; line-height: 1.4; }
+  .urow .me { font-size: 10.5px; color: #1a7f37; border: 1px solid #b7e0c4;
+              border-radius: 8px; padding: 0 5px; }
+  .btn-mini { flex: 0 0 auto; padding: 3px 9px; font-size: 12px; border-radius: 4px;
+              background: #e8f1f8; color: #1f4e79; border: none; cursor: pointer; }
+  .btn-mini:hover { background: #d7e7f5; }
+  .btn-mini.del { background: #fdecea; color: #b23c2e; }
+  .btn-mini.del:hover { background: #fadbd6; }
+
+  .fld { margin: 0 0 10px; }
+  .fld label { margin-bottom: 4px; }
+  .fld input[type=text], .fld input[type=password] { margin-bottom: 0; font-size: 13px; padding: 7px 9px; }
+  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px;
+           border: 1px solid #e6ebf1; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+  .pgrid label { display: flex; align-items: center; gap: 5px; font-size: 12px;
+                 color: #4a5563; margin: 0; padding: 3px 0; cursor: pointer; }
+  .pgrid input { margin: 0; }
+  .rowbtns { display: flex; gap: 8px; margin-top: 4px; }
+  .rowbtns button { flex: 1; padding: 8px 0; font-size: 13px; border-radius: 5px; border: none; cursor: pointer; }
+
+  html[data-theme="dark"] .sheet { background: #232a32; }
+  html[data-theme="dark"] .sh-head { color: #8cc4f5; border-color: #333c46; }
+  html[data-theme="dark"] .sh-head .sub2 { color: #7d8b99; }
+  html[data-theme="dark"] .sh-x { color: #8d99a6; }
+  html[data-theme="dark"] .sh-x:hover { background: #2e3742; color: #d7dee7; }
+  html[data-theme="dark"] .sh-body::-webkit-scrollbar-thumb { background: #3a4653; }
+  html[data-theme="dark"] .btn-2nd { background: #39434e; color: #d7dee7; }
+  html[data-theme="dark"] .btn-2nd:hover { background: #44505c; }
+  html[data-theme="dark"] .mnote { color: #8d99a6; }
+  html[data-theme="dark"] .merr { color: #ff7b72; }
+  html[data-theme="dark"] .merr.ok { color: #5fd08a; }
+  html[data-theme="dark"] .ulist, html[data-theme="dark"] .pgrid { border-color: #39434e; }
+  html[data-theme="dark"] .urow { border-color: #2f3841; }
+  html[data-theme="dark"] .urow .nm { color: #e6edf5; }
+  html[data-theme="dark"] .urow .meta { color: #8290a0; }
+  html[data-theme="dark"] .urow .me { color: #5fd08a; border-color: #2f5c40; }
+  html[data-theme="dark"] .btn-mini { background: #24384a; color: #8cc4f5; }
+  html[data-theme="dark"] .btn-mini:hover { background: #2c455c; }
+  html[data-theme="dark"] .btn-mini.del { background: #3a2422; color: #ff9b90; }
+  html[data-theme="dark"] .pgrid label { color: #b6c1cd; }
+
+  /* ==========================================================================
+     v1.36 登录窗视觉（追加层）—— 上面样式一行不改，删掉本段即回到原观感。
+     尺寸约束：窗口宽 392px、高度由主进程 fitHeight() 按内容算，所以只做纵向卡片。
+     「退出 / 登录」的顺序、宽度比例（1:2）保持原样，不动肌肉记忆。
+     ========================================================================== */
+
+  /* ---- 背景：整片蓝平铺 → 深色聚光，白卡在深底上更立得住 ---- */
+  body{ background:radial-gradient(125% 100% at 50% 0%, #1A3A5C 0%, #0E1B29 62%, #0A131C 100%); }
+  html[data-theme="dark"] body{
+    background:radial-gradient(125% 100% at 50% 0%, #0B1B29 0%, #070E15 62%, #050A0F 100%); }
+
+  .card{ width:392px; border-radius:16px;
+    box-shadow:0 24px 64px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.07); }
+  html[data-theme="dark"] .card{ background:#161B22;
+    box-shadow:0 24px 64px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.05); }
+  html[data-theme="dark"] .foot2{ background:#161B22; }
+
+  /* ---- 品牌区：用 ::before 画图标，不动 HTML 结构 ---- */
+  .head{ padding-top:26px; }
+  .head::before{
+    content:"配"; display:block; width:46px; height:46px; margin:0 auto 12px;
+    border-radius:13px; background:linear-gradient(145deg,#2E86E0,#1559A5); color:#fff;
+    font:700 22px/46px "Microsoft YaHei",sans-serif; text-align:center;
+    box-shadow:0 8px 20px rgba(27,108,196,.38), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  html[data-theme="dark"] .head::before{ background:linear-gradient(145deg,#4C9AFF,#2E6FD0); }
+  h1{ font-size:17px; font-weight:700; letter-spacing:.3px; color:#1D2939; margin:0 0 4px; }
+  .sub{ font-size:12px; color:#98A2B3; margin-bottom:18px; }
+  html[data-theme="dark"] h1{ color:#E6EBF2; }
+  html[data-theme="dark"] .sub{ color:#77838F; }
+
+  /* ---- 输入框：48px 纯白大框 → 40px 浅灰 + 左侧图标 + 聚焦光晕 ---- */
+  label{ font-size:11.5px; font-weight:500; color:#5A6472; margin:0 0 5px 2px; }
+  input[type=text],input[type=password]{
+    padding:10px 12px; border:1px solid #E4E9F0; border-radius:9px; font-size:14px;
+    margin-bottom:13px; background-color:#F5F7FA; color:#1D2939;
+    transition:border-color .15s, box-shadow .15s, background-color .15s; }
+  input[type=text]:focus,input[type=password]:focus{
+    background-color:#fff; border-color:#1B6CC4; box-shadow:0 0 0 3.5px rgba(27,108,196,.16); }
+  /* 用户名 / 密码左侧图标：data URI 内联，不引外部文件（CSP 的 img-src 已放行 data:） */
+  #u,#p{ padding-left:34px; background-repeat:no-repeat; background-position:11px center;
+         background-size:15px 15px; }
+  #u{ background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398A2B3' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8.2' r='3.4'/%3E%3Cpath d='M5 20c0-3.4 3.2-5.4 7-5.4s7 2 7 5.4'/%3E%3C/svg%3E"); }
+  #p{ background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398A2B3' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='4.5' y='10' width='15' height='9.5' rx='2'/%3E%3Cpath d='M8 10V7.2a4 4 0 0 1 8 0V10'/%3E%3C/svg%3E"); }
+  html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=password]{
+    background-color:#10151A; border-color:#2A323C; color:#E6EBF2; }
+  html[data-theme="dark"] input[type=text]:focus,html[data-theme="dark"] input[type=password]:focus{
+    background-color:#0C1116; border-color:#4C9AFF; box-shadow:0 0 0 3.5px rgba(76,154,255,.2); }
+  html[data-theme="dark"] label{ color:#A9B4C2; }
+
+  /* ---- 主按钮：纯色块 → 渐变 + 投影，把视觉重量压到"登录"上 ---- */
+  .btnrow{ gap:10px; }
+  #ok,#cancel{ height:42px; border-radius:9px; font-size:14px; }
+  #ok{ background:linear-gradient(180deg,#2680D9,#17539B); color:#fff; font-weight:600;
+       box-shadow:0 4px 12px rgba(27,108,196,.35); }
+  #ok:hover{ background:linear-gradient(180deg,#2E8CE8,#1A5EAD); }
+  #ok:disabled{ background:#B7C7D6; box-shadow:none; }
+  #cancel{ background:#fff; border:1px solid #E4E9F0; color:#5A6472; flex:0 0 92px; }
+  #cancel:hover{ background:#F5F7FA; }
+  html[data-theme="dark"] #cancel{ background:#1B222B; border-color:#2A323C; color:#C7D2DE; }
+  html[data-theme="dark"] #cancel:hover{ background:#22303F; }
+  html[data-theme="dark"] #ok{ box-shadow:0 4px 14px rgba(0,0,0,.45); }
+
+  /* ---- 账号同步条 / 底部链接 / 版本号 ---- */
+  #syncBar{ background:#F5F7FA; border:1px solid #EEF2F7; border-radius:8px;
+            padding:7px 11px; font-size:11.5px; color:#5A6472; }
+  #syncBar button{ background:#EAF3FE; color:#1B6CC4; border:1px solid #BBD8F5;
+                   border-radius:6px; padding:3px 9px; font-weight:600; }
+  #syncBar button:hover{ background:#DCEBFD; }
+  html[data-theme="dark"] #syncBar{ background:#10151A; border-color:#212932; color:#A9B4C2; }
+  html[data-theme="dark"] #syncBar button{ background:#17273B; color:#4C9AFF; border-color:#2E4A6B; }
+  .links{ margin-top:12px; gap:18px; min-height:22px; }
+  .links a{ font-size:12px; color:#98A2B3; }
+  .links a:hover{ color:#1B6CC4; background:transparent; }
+  .foot{ margin-top:8px; font-size:10.5px; color:#98A2B3; opacity:.72; }
+
+  /* ---- 弹层（用户管理 / 修改密码） ---- */
+  .sheet{ border-radius:14px; }
+  .sh-head{ border-bottom-color:#EEF2F7; color:#1D2939; }
+  .btn-main{ background:#1B6CC4; border-radius:6px; }
+  .btn-main:hover{ background:#1559A5; }
+  .btn-2nd{ background:#F5F7FA; border:1px solid #E4E9F0; border-radius:6px; }
+  .sh-foot button{ border-radius:6px; }
+  html[data-theme="dark"] .sheet{ background:#161B22; }
+  html[data-theme="dark"] .sh-head{ border-bottom-color:#2A323C; color:#E6EBF2; }
+
+  /* ==========================================================================
+     v1.36 同步层（与主界面 v1.37 一套东西）
+     --------------------------------------------------------------------------
+     主界面这一版把按钮统一成了「水滴胶囊」：功能区的动作是描边胶囊，
+     唯一的主按钮是渐变实底胶囊。登录窗跟着走同一套，才不会"点开软件像换了个程序"。
+     只改观感，不动结构、不动尺寸（按钮仍是 42px 高，"退出 : 登录" 仍是 1:2）。
+     ========================================================================== */
+  :root{
+    --lv-brand:#1B6CC4; --lv-brand-h:#1559A5; --lv-brand-soft:#EAF3FE; --lv-brand-line:#BBD8F5;
+    --lv-ring:rgba(27,108,196,.16);
+    --lv-text:#1D2939; --lv-text2:#5A6472; --lv-text3:#98A2B3;
+    --lv-line:#E4E9F0; --lv-line-soft:#EEF2F7; --lv-app:#F5F7FA;
+  }
+  html[data-theme="dark"]{
+    --lv-brand:#4C9AFF; --lv-brand-h:#6FB0FF; --lv-brand-soft:#17273B; --lv-brand-line:#2E4A6B;
+    --lv-ring:rgba(76,154,255,.22);
+    --lv-text:#E6EBF2; --lv-text2:#A9B4C2; --lv-text3:#77838F;
+    --lv-line:#2A323C; --lv-line-soft:#212932; --lv-app:#10151A;
+  }
+
+  /* 卡片：和主界面的顶栏/页签同一种"白面 + 细边 + 轻投影"语言 */
+  .card{ border-radius:18px; }
+  .foot2{ border-top:1px solid var(--lv-line-soft); }
+
+  /* 输入框：9px → 10px 圆角，聚焦光晕换成令牌 */
+  input[type=text],input[type=password]{ border-radius:10px; }
+  input[type=text]:focus,input[type=password]:focus{ box-shadow:0 0 0 3.5px var(--lv-ring); }
+
+  /* 按钮：方形圆角 → 水滴胶囊（与主界面按钮同一形态） */
+  #ok,#cancel{ border-radius:999px; letter-spacing:.5px; }
+  #ok{ background:linear-gradient(180deg,#2E86E0,#1B6CC4); border:1px solid #1B6CC4;
+       box-shadow:0 4px 12px rgba(27,108,196,.32); }
+  #ok:hover{ background:linear-gradient(180deg,#3B93EC,#1A63B8); border-color:#1A63B8; }
+  #cancel{ background:transparent; border:1px solid var(--lv-line); color:var(--lv-text2); }
+  #cancel:hover{ background:var(--lv-brand-soft); border-color:var(--lv-brand-line); color:var(--lv-brand); }
+  html[data-theme="dark"] #ok{ background:linear-gradient(180deg,#3D8FE0,#2A6FBC); border-color:#2A6FBC; }
+  html[data-theme="dark"] #ok:hover{ background:linear-gradient(180deg,#4C9AFF,#2E7ED0); border-color:#2E7ED0; }
+  html[data-theme="dark"] #cancel:hover{ background:#1B2734; border-color:#33465A; color:#8CC4F5; }
+
+  /* 授权码旁那个小「授 权」按钮，也收成胶囊 */
+  #doLic{ border-radius:999px; }
+
+  /* 底部链接：纯文字 → 胶囊 hover，点起来有"按到了"的反馈 */
+  .links a{ padding:3px 9px; border-radius:999px; transition:background .13s,color .13s; }
+  .links a:hover{ background:var(--lv-brand-soft); color:var(--lv-brand); }
+  html[data-theme="dark"] .links a:hover{ background:#17273B; color:#8CC4F5; }
+
+  /* 账号同步条 / 弹层按钮统一胶囊 */
+  #syncBar{ border-radius:9px; }
+  #syncBar button{ border-radius:999px; }
+  .btn-main,.btn-2nd,.sh-foot button{ border-radius:999px; }
+  .btn-main{ background:linear-gradient(180deg,#2E86E0,#1B6CC4); border:1px solid #1B6CC4; }
+  .btn-main:hover{ background:linear-gradient(180deg,#3B93EC,#1A63B8); }
+  .btn-2nd{ background:transparent; border:1px solid var(--lv-line); color:var(--lv-text2); }
+  .btn-2nd:hover{ background:var(--lv-app); }
+
+  /* 「用户管理」入口按需求隐藏：功能与代码保留，但界面上不留任何入口
+     （连点版本号的手势 v1.36 已去掉）。要恢复链接，删掉这条 display:none 即可。 */
+  #lnkMgr{ display:none !important; }
+
+  /* ==========================================================================
+     v1.40 登录窗（方案 A：左品牌栏 + 右表单，窗口 880×540）
+     --------------------------------------------------------------------------
+     上面所有旧样式一行不改，本段只做覆盖；删掉本段即回到 v1.36 的居中卡片。
+     与旧版的区别：不再是"深底上一张窄卡"，而是整窗铺满 —— 左边 360px 深蓝
+     品牌栏，右边白底表单。只改外层骨架，登录/授权/记住密码的逻辑与元素 id
+     全部保留。
+     ========================================================================== */
+  body{
+    display:flex; align-items:stretch; justify-content:flex-start;
+    padding:0; background:#fff; color:#16233A;
+  }
+  /* v1.40 的两团光斑已随那一段一起删除，这里不再有 ::before/::after */
+
+  /* ---------------- 左：品牌栏 ---------------- */
+  .brand{
+    flex:0 0 360px; position:relative; overflow:hidden; color:#fff;
+    background:linear-gradient(160deg,#0C3357 0%,#124B77 48%,#1B6394 100%);
+  }
+  /* 45° 细斜纹 + 右下角一团蓝光：纯色块太平，加两层就有质感了 */
+  .brand::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 1px,transparent 1px 14px);
+  }
+  .brand::after{
+    content:""; position:absolute; width:420px; height:420px; right:-190px; bottom:-190px;
+    border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle,rgba(94,176,255,.42),transparent 66%);
+  }
+  .bwrap{
+    position:relative; z-index:2; height:100%;
+    display:flex; flex-direction:column; padding:34px 32px 22px;
+  }
+  .brand .logo{ display:flex; align-items:center; gap:11px; }
+  .brand .mark{
+    width:42px; height:42px; flex:0 0 auto; border-radius:11px;
+    background:linear-gradient(150deg,#fff,#DCEAFA); color:#124B77;
+    display:grid; place-items:center;
+    font:700 21px/1 "Microsoft YaHei","微软雅黑",sans-serif;
+    box-shadow:0 6px 18px rgba(0,0,0,.22);
+  }
+  .brand .pname{ font-size:15px; font-weight:600; letter-spacing:.4px; line-height:1.25; }
+  .brand .pname span{
+    display:block; font-size:10px; font-weight:400; letter-spacing:1.6px;
+    color:rgba(255,255,255,.62); margin-top:3px;
+  }
+  .brand .mid{ margin-top:auto; margin-bottom:auto; }
+  .brand .mid h1{
+    font-size:27px; font-weight:600; letter-spacing:1px; line-height:1.4;
+    color:#fff; text-align:left; margin:0;
+  }
+  .brand .mid .rule{ width:38px; height:3px; border-radius:2px; background:#5EB0FF; margin:18px 0 0; }
+  .brand .mid p{
+    margin:12px 0 0; font-size:12.5px; line-height:1.8;
+    color:rgba(255,255,255,.66); letter-spacing:.3px;
+  }
+  .brand .bfoot{
+    display:flex; justify-content:space-between;
+    font-size:10.5px; color:rgba(255,255,255,.45); letter-spacing:.5px;
+  }
+
+  /* ---------------- 右：表单 ---------------- */
+  .card{
+    position:relative; z-index:1;
+    flex:1 1 auto; width:auto; height:100%; max-height:none;
+    display:flex; flex-direction:column;
+    padding:0 56px 22px; background:#fff;
+    border-radius:0; box-shadow:none; overflow:visible;
+    -webkit-app-region:no-drag;
+  }
+  .card > .bar{ display:none; }          /* A 稿没有顶部渐变条 */
+  .head{ padding:46px 0 0; flex:0 0 auto; }
+  .head::before{ display:none; }          /* 撤掉旧版卡片顶部那个 46px logo */
+  .head h2{
+    font-size:21px; font-weight:600; color:#16233A;
+    letter-spacing:.5px; margin:0; text-align:left;
+  }
+  .head .tip{ font-size:12px; color:#8A94A6; margin-top:7px; letter-spacing:.2px; }
+
+  .body{ padding:0; margin-top:20px; flex:1 1 auto; overflow-y:auto; overflow-x:hidden; }
+  .body::-webkit-scrollbar{ width:8px; }
+  .body::-webkit-scrollbar-thumb{ background:#DCE4EE; border-radius:4px; }
+
+  .field{ margin:0 0 18px; }
+  .field label{
+    display:block; font-size:12px; font-weight:400; color:#5A6472;
+    margin:0 0 7px 1px;
+  }
+  .field input[type=text], .field input[type=password]{
+    width:100%; height:44px; margin:0; padding:0 14px;
+    border:1px solid #E3E8F0; border-radius:9px; font-size:14px;
+    background-color:#F7F9FC; color:#16233A;
+    transition:background-color .16s, border-color .16s, box-shadow .16s;
+  }
+  .field input[type=text]:focus, .field input[type=password]:focus{
+    background-color:#fff; border-color:#2E86E0;
+    box-shadow:0 0 0 4px rgba(46,134,224,.12);
+  }
+  /* v1.36 给输入框加的左侧小图标，A 稿是干净方框，撤掉 */
+  #u, #p{ padding-left:14px; background-image:none; }
+
+  /* ---- 记住密码 ｜ 修改密码（同一行左右分置） ---- */
+  .remrow{ display:flex; align-items:center; margin:14px 0 0; }
+  .rem{
+    display:flex; align-items:center; gap:7px; margin:0;
+    font-size:12.5px; color:#5A6472; width:max-content;
+    cursor:pointer; user-select:none; -webkit-app-region:no-drag;
+  }
+  .rem input[type=checkbox]{
+    width:15px; height:15px; margin:0; flex:0 0 auto;
+    accent-color:#2E86E0; cursor:pointer;
+  }
+  .rem:hover{ color:#16233A; }
+  .rem.on{ color:#1F6FCB; }
+  .remrow a:first-of-type{ margin-left:auto; }
+  .remrow a{
+    font-size:11.5px; color:#8A94A6; cursor:pointer;
+    padding:3px 7px; border-radius:6px;
+  }
+  .remrow a + a{ margin-left:2px; }
+  .remrow a:hover{ color:#1F6FCB; background:#F2F7FD; }
+
+  /* ---- 底部按钮区：登录是唯一主按钮，「退出」降为文字按钮 ---- */
+  .foot2{ padding:0; background:transparent; border-top:none; flex:0 0 auto; }
+  .btnrow{ flex-direction:column; gap:0; }
+  #ok{
+    order:1; width:100%; flex:none; height:46px; margin-top:20px;
+    border:none; border-radius:9px; color:#fff;
+    font-size:15px; font-weight:600; letter-spacing:2px;
+    background:linear-gradient(135deg,#2E86E0,#1F6FCB);
+    box-shadow:0 8px 20px rgba(46,134,224,.28);
+  }
+  #ok:hover{ background:linear-gradient(135deg,#3B93EC,#1A63B8); }
+  #ok:disabled{ background:#C3D3E4; box-shadow:none; }
+  #cancel{
+    order:2; width:100%; height:34px; flex:none; margin-top:6px;
+    background:transparent; border:none; border-radius:8px;
+    font-size:12.5px; color:#8A94A6;
+  }
+  #cancel:hover{ background:#F4F6FA; color:#5A6472; }
+
+  .foot{ margin-top:10px; font-size:10.5px; color:#A2ABBA; text-align:center; letter-spacing:.2px; }
+  .foot .fbrand{ color:#98A2B3; }
+  .foot .fsep{ margin:0 6px; color:#CFD7E2; }
+
+  /* 授权提示条：实线黄框 → 虚线，"待办"而不是"报错" */
+  #devBox{ border:1px dashed #F0DDBB; background:#FFFBF2; border-radius:8px; }
+  #devBox .bar{ padding:8px 10px; font-size:11.5px; color:#8A6D3B; }
+
+  /* ---------------- 深夜模式：右栏换深面，左栏加深，品牌色不变 ---------------- */
+  html[data-theme="dark"] body{ background:#171D24; color:#E6EDF5; }
+  html[data-theme="dark"] .brand{
+    background:linear-gradient(160deg,#071829 0%,#0B2C47 48%,#0F3C5E 100%);
+  }
+  html[data-theme="dark"] .card{ background:#171D24; box-shadow:none; }
+  html[data-theme="dark"] .head h2{ color:#E9EFF6; }
+  html[data-theme="dark"] .head .tip{ color:#7E8B99; }
+  html[data-theme="dark"] .body::-webkit-scrollbar-thumb{ background:#37414C; }
+  html[data-theme="dark"] .field label{ color:#A3AFBD; }
+  html[data-theme="dark"] .field input[type=text],
+  html[data-theme="dark"] .field input[type=password]{
+    background-color:#11171D; border-color:#2B343E; color:#E6EDF5;
+  }
+  html[data-theme="dark"] .field input[type=text]:focus,
+  html[data-theme="dark"] .field input[type=password]:focus{
+    background-color:#0D1218; border-color:#4C9AFF;
+    box-shadow:0 0 0 4px rgba(76,154,255,.16);
+  }
+  html[data-theme="dark"] .rem{ color:#A3AFBD; }
+  html[data-theme="dark"] .rem:hover{ color:#E6EDF5; }
+  html[data-theme="dark"] .rem.on{ color:#7FB7F0; }
+  html[data-theme="dark"] .remrow a{ color:#8B98A6; }
+  html[data-theme="dark"] .remrow a:hover{ color:#8CC4F5; background:#1E2A36; }
+  html[data-theme="dark"] #ok{
+    background:linear-gradient(135deg,#3B8FE6,#2A6FBC);
+    box-shadow:0 8px 20px rgba(0,0,0,.45);
+  }
+  html[data-theme="dark"] #ok:hover{ background:linear-gradient(135deg,#4C9AFF,#2E7ED0); }
+  html[data-theme="dark"] #ok:disabled{ background:#39434E; box-shadow:none; }
+  /* 老版深色规则把「退出」设成带底色+边框，这里必须显式全写，否则会变成灰方块 */
+  html[data-theme="dark"] #cancel{
+    background:transparent; border:none; color:#98A5B3;
+  }
+  html[data-theme="dark"] #cancel:hover{ background:#212A33; color:#D3DDE8; }
+  html[data-theme="dark"] #devBox{ background:#241F14; border-color:#5C4A22; }
+  html[data-theme="dark"] #devBox .bar{ color:#D8B465; }
+  html[data-theme="dark"] .foot{ color:#6E7B89; }
+  html[data-theme="dark"] .foot .fbrand{ color:#7E8B99; }
+  html[data-theme="dark"] .foot .fsep{ color:#3C4650; }
+
+</style>
+<script>/* 跟随主界面的显示模式，避免登录窗白一下 */
+(function () {
+  var t = "light";
+  try { t = localStorage.getItem("pmjs_theme_v1") === "dark" ? "dark" : "light"; } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t);
+})();</script>
+</head>
+<body>
+<!-- ==========================================================================
+     v1.40 登录窗（方案 A：左品牌栏 + 右表单，窗口 880×540）
+     --------------------------------------------------------------------------
+     左边 360px 定宽深蓝栏只放品牌与定位语，视觉重量交给它；右边白底表单，
+     一屏只有一颗主按钮。窗口由主进程定尺寸（见 main.js 的 fitLoginSize），
+     授权区/停用提示展开时右栏内部滚动，窗口本身不跳高度。
+     ========================================================================== -->
+<div class="brand">
+  <div class="bwrap">
+    <div class="logo">
+      <div class="mark">配</div>
+      <div class="pname">配网物料编辑器<span>PMJS DESKTOP</span></div>
+    </div>
+    <div class="mid">
+      <h1>配网工程<br>设备材料清册</h1>
+      <div class="rule"></div>
+      <p>10kV · 低压 · 配变 · 户表<br>一次录入，自动汇总，按格式出表</p>
+    </div>
+    <div class="bfoot"><span>同力设计</span><span id="bver"></span></div>
+  </div>
+</div>
+
+<form class="card" id="loginForm" autocomplete="off">
+  <div class="head">
+    <h2>登录</h2>
+    <div class="tip">请使用配发给您的账号登录</div>
+  </div>
+
+  <div class="body">
+    <div class="field">
+      <label for="u">用户名</label>
+      <input type="text" id="u" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="field">
+      <label for="p">密码</label>
+      <input type="password" id="p" autocomplete="off">
+    </div>
+
+    <!-- v1.40 记住密码：密码由主进程用系统密钥加密后存在账号目录，
+         页面里不落任何明文；取消勾选会立刻删掉已存的那份。
+         「修改密码」放在这一行右侧 —— 都是"和密码有关的事"，挨着才顺手，
+         也省掉卡片底部那两行挤在一起的灰字。 -->
+    <div class="remrow">
+      <label class="rem" id="remRow">
+        <input type="checkbox" id="rem">
+        <span id="remTxt">记住密码</span>
+      </label>
+      <a id="lnkPwd">修改密码</a>
+      <a id="lnkMgr">用户管理</a>
+    </div>
+
+    <div class="err" id="err"></div>
+
+    <!-- 云端账号同步状态：只在"正在用云端清单"或"很久没校验"时出现 -->
+    <div id="syncBar">
+      <span class="dot"></span>
+      <span class="t" id="syncTxt"></span>
+      <button type="button" id="syncNow">立即校验</button>
+    </div>
+
+    <!-- 版本停用（不是最新版且 5 天期限已过 / 低于最低可用版本 / 到期）：
+         只说明情况，不给下载入口 —— 升级包由管理员线下发 -->
+    <div id="upBox">
+      <div class="up-t" id="upTitle"></div>
+      <div class="up-d" id="upDetail"></div>
+      <div class="up-note" id="upNote"></div>
+    </div>
+
+    <div id="devBox">
+      <div class="bar" id="devBar">
+        <span class="arrow">▶</span>
+        <span id="devBarTxt">这台电脑还没授权</span>
+        <span class="tag" id="devTag">需要授权</span>
+      </div>
+      <div class="pane">
+        <div class="devId">
+          <span class="k">设备码</span>
+          <span class="v" id="devId">—</span>
+          <button type="button" id="cpDev">复制</button>
+        </div>
+        <div class="licrow">
+          <input type="text" id="lic" placeholder="粘贴授权码：PMJS-LIC1.xxxxxx.xxxxxx" maxlength="400" autocomplete="off" spellcheck="false">
+          <button type="button" id="doLic">授 权</button>
+        </div>
+        <div class="hint">把设备码发给管理员，管理员用授权工具签发一份授权码（<b>PMJS-LIC1.xxx.xxx</b>）—— 粘到这里授权一次，以后只需账号密码。<br>
+          注：v1.19 起老式短码（XXXX-XXXX-XXXX）<b>已全部作废</b>，请向管理员索取新授权码。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot2">
+    <div class="btnrow">
+      <button type="submit" id="ok">登 录</button>
+      <button type="button" id="cancel">退出</button>
+    </div>
+    <!-- 左栏已经有「同力设计」，右栏这句换成用户真正需要的一条信息：
+         忘了密码找谁。版本号仍由脚本写进 #foot。 -->
+    <div class="foot"><span>忘记密码请联系管理员</span><span class="fsep">·</span><span id="foot"></span></div>
+    <div class="credit">By：薏，感谢阿欢</div>
+  <!-- v1.36：用户管理入口已隐藏，且不再留任何隐蔽手势。 -->
+  </div>
+</form>
+
+<!-- 弹层：用户管理 / 修改密码。内容全部由脚本渲染 -->
+<div id="mask">
+  <div class="sheet">
+    <div class="sh-head">
+      <span id="shTitle">用户管理</span>
+      <span class="sub2" id="shSub"></span>
+      <button type="button" class="sh-x" id="shClose">×</button>
+    </div>
+    <div class="sh-body" id="shBody"></div>
+    <div class="sh-foot" id="shFoot"></div>
+  </div>
+</div>
+<script>
+const NL = String.fromCharCode(10);
+const $u = document.getElementById("u");
+const $p = document.getElementById("p");
+const $err = document.getElementById("err");
+const $ok = document.getElementById("ok");
+const $devBox = document.getElementById("devBox");
+const $devId = document.getElementById("devId");
+const $devTag = document.getElementById("devTag");
+const $devBarTxt = document.getElementById("devBarTxt");
+const $lic = document.getElementById("lic");
+const $foot = document.getElementById("foot");
+const $upBox = document.getElementById("upBox");
+const $upTitle = document.getElementById("upTitle");
+const $upDetail = document.getElementById("upDetail");
+const $upNote = document.getElementById("upNote");
+
+/* 版本停用态的展示：只说"不是最新版、请联系管理员"，
+   不给按钮 —— 软件不下载、不跳转，升级包线下发。 */
+function showNeedUpdate(u, msg) {
+  u = u || {};
+  $upTitle.textContent = u.title || "本版本已停用";
+  $upDetail.textContent = u.detail || msg || "请联系管理员获取最新版本。";
+  $upNote.textContent = "当前 v" + (u.current || "") + "，最新 v" + (u.latest || "—") +
+                        "。新版安装包由管理员线下发放。";
+  $upBox.classList.add("on");
+  $ok.disabled = true;
+  $ok.textContent = "版本已停用";
+  say("");
+}
+
+const API = window.pmjsLogin || null;
+
+/* ==================================================================
+   v1.40 记住密码
+   ------------------------------------------------------------------
+   密码不存在这个页面里，只存在主进程加密后的 remember.json：
+   启动时向主进程要一次（rememberGet），有就回填并勾上；取消勾选立刻删。
+   usingRemember 记住"现在框里的密码是不是系统填的" —— 只有这种情况才在
+   登录失败后清掉存档（用户自己敲的密码错了，不该动他存的那份）。
+   ================================================================== */
+const $rem = document.getElementById("rem");
+const $remRow = document.getElementById("remRow");
+const $remTxt = document.getElementById("remTxt");
+let usingRemember = false;
+
+function paintRem() { try { $remRow.classList.toggle("on", !!$rem.checked); } catch (e) {} }
+
+$rem.onchange = () => {
+  paintRem();
+  if (!$rem.checked) {
+    usingRemember = false;
+    try { if (API && API.rememberClear) API.rememberClear(); } catch (e) {}
+  }
+};
+/* 用户一动手改密码，这份密码就不再是"系统填的"了 */
+$p.addEventListener("input", () => { usingRemember = false; });
+
+function loadRemember() {
+  if (!API || !API.rememberGet) return;
+  API.rememberGet().then(r => {
+    if (!r || !r.ok) return;
+    if (r.mode === "name") {
+      /* 系统不给加密能力时只存了用户名：如实说，别让人以为密码记下了 */
+      $remTxt.textContent = "记住用户名";
+      if (r.name && !$u.value) $u.value = r.name;
+      return;
+    }
+    if (r.mode !== "pass" || !r.name) return;
+    $u.value = r.name;
+    if (r.pass) { $p.value = r.pass; usingRemember = true; }
+    $rem.checked = true;
+    paintRem();
+  }).catch(() => {});
+}
+
+/* 上次登录的用户名，省得每次敲（没有完整记住密码时兜底） */
+try {
+  const last = localStorage.getItem("pmjs_last_user_v1");
+  if (last) $u.value = last;
+} catch (e) {}
+try { loadRemember(); } catch (e) {}
+
+function say(msg, cls) {
+  if (!msg) { $err.textContent = ""; $err.className = "err"; return; }
+  $err.textContent = msg;
+  $err.className = "err on" + (cls ? " " + cls : "");
+}
+function setBusy(b, txt) {
+  $ok.disabled = b;
+  $ok.textContent = b ? (txt || "登录中…") : "登 录";
+}
+
+function openDevPane(open) {
+  $devBox.classList.toggle("open", !!open);
+}
+document.getElementById("devBar").onclick = () => {
+  $devBox.classList.toggle("open");
+};
+
+/* 展示设备状态：未授权时出现折叠条（默认展开，用户可收起） */
+async function refreshState() {
+  if (!API || !API.state) return;
+  let st = null;
+  try { st = await API.state(); } catch (e) { return; }
+  if (!st || !st.ok) return;
+  $devId.textContent = st.devId || "—";
+
+  /* 版本已经停用（低于最低可用版本）：进来就把话说清楚，别等用户输完密码才拦 */
+  if (st.update && st.update.canUse === false) {
+    showNeedUpdate(st.update, "");
+    return;
+  }
+  /* 到期只是只读：登录照常，但要让用户知道"进去也只能看" */
+  if (st.update && st.update.readOnly) {
+    say("本版本已到期：登录后为只读模式，可以查看和导出，不能修改。请联系管理员续期。");
+  }
+
+  /* 账号文件被外部改过：只说明情况，不允许登录（主进程那边也会拦） */
+  if (st.tampered) {
+    say("账号数据被改动过，为安全起见已停止登录。请联系管理员重新下发账号，不要自己删文件。");
+    $ok.disabled = true;
+    return;
+  }
+
+  if (st.openMode) {
+    /* 管理员关掉了设备限制：不显示授权区 */
+    $devBox.classList.remove("on");
+    if (st.locked) say("密码错误次数过多，请 " + (st.waitMin || 5) + " 分钟后再试。");
+    return;
+  }
+  if (st.licensed) {
+    $devBox.classList.remove("on", "open");
+    if (st.locked) say("密码错误次数过多，请 " + (st.waitMin || 5) + " 分钟后再试。");
+    return;
+  }
+  /* 未授权 —— 一律要授权（首次使用也一样），直接把授权码输入框展开 */
+  $devBox.classList.add("on");
+  $devTag.textContent = "需要授权";
+  $devBarTxt.textContent = "这台电脑还没授权";
+  openDevPane(true);
+  say("这台电脑未授权，请先填授权码（PMJS-LIC1.…）。老式短码已作废。", "");
+  if (st.locked) say("密码错误次数过多，请 " + (st.waitMin || 5) + " 分钟后再试。");
+}
+
+function doLogin() {
+  if (!API || !API.login) {
+    say("登录组件加载失败，请关闭软件后重新打开；若仍失败请把软件换到其他文件夹再试。");
+    return;
+  }
+  const n = $u.value.trim();
+  const p = $p.value;
+  if (!n) { say("请输入用户名"); $u.focus(); return; }
+  if (!p) { say("请输入密码"); $p.focus(); return; }
+
+  setBusy(true, "正在校验账号…");
+  /* ★ v1.20：主进程会先联网拉一次账号清单（仓库），拉到就用最新的校验。
+     第一次可能等 1~4 秒，这里先把话说清楚，别让人以为卡住了。
+     拉不到也不拦：超时后按本机上一份账号继续，会返回 acct.online=false。 */
+  say("正在联网校验账号与权限…", "ok");
+  API.login(n, p, !!$rem.checked).then(r => {
+    setBusy(false);
+    if (r && r.ok) {
+      try { localStorage.setItem("pmjs_last_user_v1", r.name); } catch (e) {}
+      if (r.daysLeft !== null && r.daysLeft !== undefined && r.daysLeft <= 15) {
+        say("登录成功。注意：该账号还有 " + r.daysLeft + " 天到期", "ok");
+      }
+      /* 登录成功后由主进程直接打开主窗口（页面不再有"放行"的权限）。
+         这里只把按钮锁住，避免重复提交；万一那边没开起来，6 秒后放开让用户重试。 */
+      setBusy(true, "正在进入…");
+      setTimeout(() => {
+        setBusy(false);
+        say("进入主界面超时，请再点一次【登录】；若一直不行请退出后重新打开软件。");
+      }, 6000);
+      return;
+    }
+    /* 失败：按原因给不同提示 */
+    const code = (r && r.code) || "ERR";
+    if (code === "DEVICE") {
+      $devId.textContent = r.devId || $devId.textContent;
+      $devBox.classList.add("on");
+      $devTag.textContent = "需要授权";
+      $devBarTxt.textContent = "这台电脑还没授权";
+      openDevPane(true);
+      say("这台电脑未授权。请把设备码发给管理员，索取 PMJS-LIC1 授权码（老式短码已作废）。");
+      $lic.focus();
+    } else if (code === "LOCKED") {
+      say("密码错误次数过多，请 " + (r.waitMin || 5) + " 分钟后再试。");
+    } else if (code === "NEED_UPDATE") {
+      showNeedUpdate(r.update || {}, r.error || "");
+    } else if (code === "OFFLINE") {
+      /* 太久没联网校验账号：拦下来，但把话说清楚，并且给一个就地校验的按钮 */
+      say("请联网更新后使用");
+      refreshAcct();
+      try { $syncBar.classList.add("on", "warn"); } catch (e) {}
+    } else if (code === "DISABLED") {
+      /* 账号在仓库里被删掉了 —— 直说，别让人以为是密码记错 */
+      say(r.error || "该账号已被管理员停用，请联系管理员。");
+      refreshAcct();
+    } else if (code === "EXPIRED") {
+      say(r.error || "账号已到期");
+    } else if (code === "TAMPERED") {
+      say(r.error || "账号文件被外部修改过，已停止登录");
+    } else if (code === "BAD_USER") {
+      const left = (typeof r.left === "number") ? r.left : null;
+      let msg = (r.error || "用户名或密码错误") +
+        (left !== null && left <= 2 ? "（再错 " + left + " 次将锁定 5 分钟）" : "");
+      /* 离线时用的是本机旧账号：可能是"管理员刚在仓库加了人"或者"密码刚被重置"，
+         把这一点说明白，用户就知道该联网重试，而不是一直对着键盘试密码。 */
+      if (r.acct && r.acct.online === false) {
+        msg += "（当前连不上账号服务器，用的是本机 " +
+          (r.acct.ageDays == null ? "早先" : r.acct.ageDays + " 天前") +
+          "同步的账号。若管理员刚改过账号，请联网后重试）";
+      }
+      /* 用的是「记住的密码」还登不上 → 多半在别处改过密码，把这份存档清掉，
+         免得下次又自动填一个错密码，让人以为是软件坏了 */
+      if (usingRemember) {
+        usingRemember = false;
+        $rem.checked = false; paintRem();
+        try { if (API && API.rememberClear) API.rememberClear(); } catch (e) {}
+        msg += "（已清除记住的密码，请重新输入）";
+      }
+      say(msg);
+      $p.value = ""; $p.focus();
+    } else {
+      say((r && r.error) || "登录失败");
+      $p.value = ""; $p.focus();
+    }
+  }).catch(e => {
+    setBusy(false);
+    say("登录出错：" + (e && e.message ? e.message : e));
+  });
+}
+
+document.getElementById("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  doLogin();
+});
+document.getElementById("cancel").onclick = () => {
+  if (API && API.quit) API.quit(); else window.close();
+};
+document.getElementById("cpDev").onclick = () => {
+  const t = $devId.textContent;
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); document.body.removeChild(ta);
+    say("设备码已复制：" + t, "ok");
+  } catch (e) { say("复制失败，请手动抄写设备码"); }
+};
+document.getElementById("doLic").onclick = () => {
+  const code = $lic.value.trim();
+  if (!code) { say("请输入授权码"); $lic.focus(); return; }
+  setBusy(true, "授权中…");
+  API.license(code).then(r => {
+    setBusy(false);
+    if (r && r.ok) {
+      say("授权成功，这台电脑以后可直接登录", "ok");
+      $devBox.classList.remove("on", "open");
+      $p.focus();
+    } else {
+      say((r && r.error) || "授权失败");
+      $lic.select();
+    }
+  }).catch(e => { setBusy(false); say("授权出错：" + (e && e.message ? e.message : e)); });
+};
+
+/* ==================================================================
+   账号管理 / 修改密码 / 云端账号同步
+   ------------------------------------------------------------------
+   全部走主进程（pmjsLogin.mgr*），页面拿不到密码散列：
+     · 用户列表回来的是 { name, role, label, expire, perms, hasPass }
+     · 改密码时 pass 传明文，主进程用 PBKDF2 存；留空 = 不改
+   ★ 这里的"用户管理"改的是【本机】账号文件。要让所有电脑一起变，
+     得用《账号管理工具.html》生成带签名的 accounts.json 传到仓库。
+   ================================================================== */
+const PERM_LIST = [
+  ["view_all",    "查看所有表"],
+  ["fill_data",   "填写黄色输入格"],
+  ["edit_text",   "修改文字格"],
+  ["formula",     "查看/修改公式"],
+  ["rows",        "增删行列"],
+  ["lock",        "锁定/解锁格子"],
+  ["csv",         "导出当前表CSV"],
+  ["save_file",   "保存到文件"],
+  ["open_file",   "打开项目文件"],
+  ["new_project", "新建项目"],
+  ["users",       "用户权限管理"],
+  ["tpl_out",     "导出模板"],
+  ["tpl_in",      "导入模板"],
+  ["add_sheet",   "添加/删除表"]
+];
+
+const $mask = document.getElementById("mask");
+const $shTitle = document.getElementById("shTitle");
+const $shSub = document.getElementById("shSub");
+const $shBody = document.getElementById("shBody");
+const $shFoot = document.getElementById("shFoot");
+const $syncBar = document.getElementById("syncBar");
+const $syncTxt = document.getElementById("syncTxt");
+
+const MGR = { ticket: "", users: [], me: "", view: "", idx: -1 };
+let ACCT = null;
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+function permCount(u) { return PERM_LIST.filter(x => u.perms && u.perms[x[0]]).length; }
+function openSheet(v) {
+  MGR.view = v;
+  $mask.classList.add("on");
+  renderSheet();
+}
+function closeSheet() {
+  $mask.classList.remove("on");
+  $shBody.innerHTML = "";
+  $shFoot.innerHTML = "";
+  MGR.view = "";
+}
+function mSay(msg, ok) {
+  const el = document.getElementById("merr");
+  if (!el) return;
+  if (!msg) { el.className = "merr"; el.textContent = ""; return; }
+  el.className = "merr on" + (ok ? " ok" : "");
+  el.textContent = msg;
+}
+
+/* ---------------- 渲染 ---------------- */
+function renderSheet() {
+  const v = MGR.view;
+  if (v === "login") return renderMgrLogin();
+  if (v === "list") return renderList();
+  if (v === "edit") return renderEdit();
+  if (v === "pwd") return renderPwd();
+}
+
+function renderMgrLogin() {
+  $shTitle.textContent = "用户管理";
+  $shSub.textContent = "需要管理员账号";
+  $shBody.innerHTML =
+    '<div class="mnote">只有被授予【用户权限管理】的账号才能进入，其他账号打不开这个窗口。</div>' +
+    '<div class="merr" id="merr"></div>' +
+    '<div class="fld"><label>管理员用户名</label>' +
+    '<input type="text" id="mn" autocomplete="off" spellcheck="false"></div>' +
+    '<div class="fld"><label>密码</label>' +
+    '<input type="password" id="mp" autocomplete="off"></div>' +
+    '<div class="mnote">这里改的只影响这台电脑。想让所有电脑一起变，' +
+    '请用《账号管理工具》改完上传，软件下次启动会自动同步。</div>';
+  $shFoot.innerHTML =
+    '<button type="button" class="btn-2nd" id="mCancel">取消</button>' +
+    '<button type="button" class="btn-main" id="mGo">进 入</button>';
+
+  const go = () => {
+    const n = document.getElementById("mn").value.trim();
+    const p = document.getElementById("mp").value;
+    if (!n) { mSay("请输入管理员用户名"); return; }
+    if (!p) { mSay("请输入密码"); return; }
+    const btn = document.getElementById("mGo");
+    btn.disabled = true; btn.textContent = "验证中…";
+    API.mgrLogin(n, p).then(r => {
+      btn.disabled = false; btn.textContent = "进 入";
+      if (!r || !r.ok) {
+        mSay((r && r.error) || "验证失败");
+        if (r && r.code === "LOCKED") btn.disabled = true;
+        return;
+      }
+      MGR.ticket = r.ticket;
+      MGR.me = r.user;
+      MGR.view = "list";
+      loadUsers();
+    }).catch(e => {
+      btn.disabled = false; btn.textContent = "进 入";
+      mSay("验证出错：" + (e && e.message ? e.message : e));
+    });
+  };
+  document.getElementById("mGo").onclick = go;
+  document.getElementById("mCancel").onclick = closeSheet;
+  document.getElementById("mp").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  setTimeout(() => { const el = document.getElementById("mn"); if (el) el.focus(); }, 50);
+}
+
+function loadUsers() {
+  API.mgrUsers(MGR.ticket).then(r => {
+    if (!r || !r.ok) {
+      if (r && r.code === "NO_TICKET") { MGR.view = "login"; renderSheet(); mSay(r.error); return; }
+      renderList();
+      setTimeout(() => mSay((r && r.error) || "读取账号失败"), 0);
+      return;
+    }
+    MGR.users = r.users || [];
+    if (r.acct) { ACCT = r.acct; renderSync(r.acct); }
+    renderSheet();
+  }).catch(e => {
+    renderList();
+    setTimeout(() => mSay("读取账号出错：" + (e && e.message ? e.message : e)), 0);
+  });
+}
+
+function renderList() {
+  $shTitle.textContent = "用户管理";
+  $shSub.textContent = MGR.me ? ("管理员：" + MGR.me) : "";
+
+  let rows = "";
+  MGR.users.forEach((u, i) => {
+    const pc = permCount(u);
+    const meta = [];
+    meta.push(pc + "/" + PERM_LIST.length + " 项权限");
+    if (u.label) meta.push(u.label);
+    meta.push(u.expire ? ("到期 " + u.expire) : "长期");
+    const isMe = (u.name === MGR.me);
+    rows += '<div class="urow">' +
+      '<span class="nm">' + esc(u.name) + (isMe ? ' <span class="me">当前</span>' : "") + '</span>' +
+      '<span class="meta">' + esc(meta.join(" · ")) + '</span>' +
+      '<button type="button" class="btn-mini" data-edit="' + i + '">改</button>' +
+      (isMe ? "" : '<button type="button" class="btn-mini del" data-del="' + i + '">删</button>') +
+      '</div>';
+  });
+  if (!rows) rows = '<div class="urow"><span class="meta">还没有账号</span></div>';
+
+  $shBody.innerHTML =
+    '<div class="merr" id="merr"></div>' +
+    '<div class="mnote" id="mnote2"></div>' +
+    '<div class="ulist">' + rows + '</div>' +
+    '<div class="mnote" style="margin-top:10px">改完立刻生效。管理员统一同步时以云端为准；' +
+    '本机自己改过的密码会保留。</div>';
+  $shFoot.innerHTML =
+    '<button type="button" class="btn-2nd" id="mClose">关闭</button>' +
+    '<button type="button" class="btn-main" id="mAdd">新增账号</button>';
+
+  const note = document.getElementById("mnote2");
+  if (ACCT && ACCT.inUse) {
+    note.textContent = "企业账号 " + ACCT.userCount + " 个 · " +
+      (ACCT.lastOk ? ("上次校验 " + fmtDay(ACCT.lastOk)) : "尚未校验") +
+      (ACCT.error ? ("（最近一次失败：" + ACCT.error + "）") : "");
+  } else {
+    note.textContent = "当前用的是本机账号（还没有从云端同步过）。";
+  }
+
+  document.querySelectorAll("[data-edit]").forEach(b => {
+    b.onclick = () => {
+      MGR.idx = parseInt(b.getAttribute("data-edit"), 10);
+      MGR.view = "edit";
+      renderSheet();
+    };
+  });
+  document.querySelectorAll("[data-del]").forEach(b => {
+    b.onclick = () => {
+      const i = parseInt(b.getAttribute("data-del"), 10);
+      const u = MGR.users[i];
+      if (!u) return;
+      if (!confirm("确定删除账号「" + u.name + "」？删除后这个人就登不上了。")) return;
+      MGR.users.splice(i, 1);
+      saveUsers("已删除账号「" + u.name + "」。");
+    };
+  });
+  document.getElementById("mAdd").onclick = () => {
+    MGR.idx = -1;
+    MGR.view = "edit";
+    renderSheet();
+  };
+  document.getElementById("mClose").onclick = closeSheet;
+}
+
+function renderEdit() {
+  const isNew = MGR.idx < 0;
+  const u = isNew ? { name: "", perms: {}, role: "", label: "", expire: "" } : MGR.users[MGR.idx];
+  if (!u) { MGR.view = "list"; return renderList(); }
+
+  $shTitle.textContent = isNew ? "新增账号" : ("修改账号：" + u.name);
+  $shSub.textContent = "";
+
+  let ps = "";
+  PERM_LIST.forEach(x => {
+    const on = u.perms && u.perms[x[0]] ? " checked" : "";
+    ps += '<label><input type="checkbox" data-p="' + x[0] + '"' + on + '>' + x[1] + '</label>';
+  });
+
+  $shBody.innerHTML =
+    '<div class="merr" id="merr"></div>' +
+    '<div class="fld"><label>用户名</label>' +
+    '<input type="text" id="eu" value="' + esc(u.name) + '" autocomplete="off" spellcheck="false"' +
+    (isNew ? "" : " disabled") + '></div>' +
+    '<div class="fld"><label>密码' + (isNew ? "" : "（留空表示不改）") + '</label>' +
+    '<input type="password" id="ep" autocomplete="off" placeholder="' +
+    (isNew ? "至少 6 位" : "不改就留空") + '"></div>' +
+    '<div class="fld"><label>到期日（留空 = 长期）</label>' +
+    '<input type="text" id="ex" value="' + esc(u.expire || "") + '" placeholder="2027-12-31" autocomplete="off"></div>' +
+    '<div class="fld"><label>备注（选填，如"设计员"）</label>' +
+    '<input type="text" id="el" value="' + esc(u.label || "") + '" autocomplete="off"></div>' +
+    '<div style="font-size:12px;color:#8b95a1;margin:0 0 5px">权限（勾了才有对应功能）</div>' +
+    '<div class="pgrid">' + ps + '</div>' +
+    '<div class="rowbtns">' +
+    '<button type="button" class="btn-2nd" id="eAll">全选</button>' +
+    '<button type="button" class="btn-2nd" id="eNone">全不选</button>' +
+    '</div>';
+  $shFoot.innerHTML =
+    '<button type="button" class="btn-2nd" id="eBack">返回</button>' +
+    '<button type="button" class="btn-main" id="eSave">保 存</button>';
+
+  document.getElementById("eAll").onclick = () => {
+    document.querySelectorAll("[data-p]").forEach(c => { c.checked = true; });
+  };
+  document.getElementById("eNone").onclick = () => {
+    document.querySelectorAll("[data-p]").forEach(c => { c.checked = false; });
+  };
+  document.getElementById("eBack").onclick = () => { MGR.view = "list"; renderSheet(); };
+  document.getElementById("eSave").onclick = () => {
+    const name = (isNew ? document.getElementById("eu").value : u.name).trim();
+    const pass = document.getElementById("ep").value;
+    const expire = document.getElementById("ex").value.trim();
+    const label = document.getElementById("el").value.trim();
+    if (!name) { mSay("请填用户名"); return; }
+    if (isNew && !pass) { mSay("新账号必须设置密码（至少 6 位）"); return; }
+    if (pass && pass.length < 6) { mSay("密码至少 6 位"); return; }
+
+    const perms = {};
+    document.querySelectorAll("[data-p]").forEach(c => { if (c.checked) perms[c.getAttribute("data-p")] = 1; });
+    if (!Object.keys(perms).length) { mSay("至少要勾一项权限"); return; }
+
+    const rec = { name: name, pass: pass || "*", role: u.role || "",
+                  label: label, expire: expire, perms: perms };
+    if (isNew) MGR.users.push(rec);
+    else MGR.users[MGR.idx] = rec;
+    saveUsers(isNew ? ("已新增账号「" + name + "」。") : ("已保存账号「" + name + "」。"));
+  };
+  setTimeout(() => { const el = document.getElementById("eu"); if (el && isNew) el.focus(); }, 50);
+}
+
+function saveUsers(okMsg) {
+  const payload = MGR.users.map(u => ({
+    name: u.name, pass: u.pass || "*", role: u.role || "",
+    label: u.label || "", expire: u.expire || "", perms: u.perms || {}
+  }));
+  API.mgrSave(MGR.ticket, payload).then(r => {
+    if (!r || !r.ok) {
+      MGR.view = "list"; renderSheet();
+      setTimeout(() => mSay((r && r.error) || "保存失败"), 0);
+      return;
+    }
+    if (!r.stillMgr) { MGR.ticket = ""; MGR.view = "login"; renderSheet(); return; }
+    MGR.view = "list";
+    loadUsers();
+    setTimeout(() => mSay(okMsg || "已保存。", true), 60);
+  }).catch(e => {
+    MGR.view = "list"; renderSheet();
+    setTimeout(() => mSay("保存出错：" + (e && e.message ? e.message : e)), 0);
+  });
+}
+
+function renderPwd() {
+  $shTitle.textContent = "修改密码";
+  $shSub.textContent = "";
+  $shBody.innerHTML =
+    '<div class="mnote">改完立刻生效，下次登录请用新密码。忘记密码可以请管理员重置。</div>' +
+    '<div class="merr" id="merr"></div>' +
+    '<div class="fld"><label>用户名</label>' +
+    '<input type="text" id="pu" autocomplete="off" spellcheck="false" value="' + esc($u.value || "") + '"></div>' +
+    '<div class="fld"><label>原密码</label><input type="password" id="po" autocomplete="off"></div>' +
+    '<div class="fld"><label>新密码（至少 6 位）</label><input type="password" id="pn" autocomplete="off"></div>' +
+    '<div class="fld"><label>再输一次新密码</label><input type="password" id="pn2" autocomplete="off"></div>';
+  $shFoot.innerHTML =
+    '<button type="button" class="btn-2nd" id="pCancel">取消</button>' +
+    '<button type="button" class="btn-main" id="pGo">改 好</button>';
+
+  document.getElementById("pCancel").onclick = closeSheet;
+  document.getElementById("pGo").onclick = () => {
+    const n = document.getElementById("pu").value.trim();
+    const o = document.getElementById("po").value;
+    const p1 = document.getElementById("pn").value;
+    const p2 = document.getElementById("pn2").value;
+    if (!n) { mSay("请输入用户名"); return; }
+    if (!o) { mSay("请输入原密码"); return; }
+    if (!p1 || p1.length < 6) { mSay("新密码至少 6 位"); return; }
+    if (p1 !== p2) { mSay("两次输入的新密码不一样"); return; }
+    const btn = document.getElementById("pGo");
+    btn.disabled = true; btn.textContent = "提交中…";
+    API.pwdSelf(n, o, p1).then(r => {
+      btn.disabled = false; btn.textContent = "改 好";
+      if (!r || !r.ok) { mSay((r && r.error) || "修改失败"); return; }
+      mSay("密码已修改，下次登录请用新密码。", true);
+      try { localStorage.setItem("pmjs_last_user_v1", n); } catch (e) {}
+      $u.value = n; $p.value = "";
+      /* 改过密码 → 主进程已把记住的那份删掉，这里同步把勾去掉 */
+      usingRemember = false;
+      $rem.checked = false; paintRem();
+      setTimeout(closeSheet, 900);
+    }).catch(e => {
+      btn.disabled = false; btn.textContent = "改 好";
+      mSay("修改出错：" + (e && e.message ? e.message : e));
+    });
+  };
+  setTimeout(() => { const el = document.getElementById("po"); if (el) el.focus(); }, 50);
+}
+
+/* ---------------- 云端同步状态 ---------------- */
+/* ★ lastOk 是 ISO（UTC）时间字符串，必须转成本地日期再显示：
+   ① 以前直接截字符 "2026-11-16T…" 取 "11-16" 再换成 "11/16"，
+      看着像"11 个通过 / 共 16 个"的分数，和旁边的"3 个账号"对不上，容易被当成算错；
+   ② 直接截取的是 UTC 日期，北京时间 0–8 点校验会显示成前一天。 */
+function fmtDay(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return (d.getMonth() + 1) + "月" + d.getDate() + "日";
+}
+function fmtDayTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const p = n => (n < 10 ? "0" + n : "" + n);
+  return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " +
+    p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function renderSync(st) {
+  ACCT = st || null;
+  /* ★ 不再显示"还有几天要联网"这类天数（老板要求去掉：看着像催命，还容易误解）。
+     只有在真的没联网 / 校验失败 / 已超期时，才给一句「请联网更新后使用」。 */
+  /* ★ 不看 inUse：新机器第一次开机时账号清单还在后台拉，
+     inUse 会短暂为 false，那时提示"请联网"属于误报（1 秒后又好了）。
+     只有"确实失败过 / 已超期"才提示。 */
+  if (!st) { $syncBar.classList.remove("on", "warn"); return; }
+  const offline = !!st.error || !!st.locked;
+  if (!offline) {
+    /* 还没成功同步过（新机器、清单还在后台拉）：先不显示，别拿"0 个账号"吓人 */
+    if (!st.lastOk) { $syncBar.classList.remove("on", "warn"); return; }
+    $syncBar.classList.add("on");
+    $syncBar.classList.remove("warn");
+    /* 文案控制在一行内：日期写成"11月16日"，不给"11/16"这种分数读法留空间；
+       完整时间（到分钟）放 title */
+    $syncTxt.textContent = "账号由云端管理 · 已同步 " + st.userCount + " 个账号" +
+      (st.deviceCount == null ? "" : "、" + st.deviceCount + " 台电脑") +
+      (st.lastOk ? " · 上次校验 " + fmtDay(st.lastOk) : "");
+    $syncTxt.title = st.lastOk ? "上次校验：" + fmtDayTime(st.lastOk) : "";
+    return;
+  }
+  $syncBar.classList.add("on", "warn");
+  $syncTxt.textContent = "请联网更新后使用";
+  $syncTxt.title = (st && st.error) ? String(st.error) : "本机还没成功联网校验过";
+}
+async function refreshAcct() {
+  if (!API || !API.acctState) return;
+  try {
+    const r = await API.acctState();
+    if (r && r.ok) renderSync(r.state);
+  } catch (e) {}
+}
+document.getElementById("syncNow").onclick = () => {
+  if (!API || !API.acctSync) return;
+  const b = document.getElementById("syncNow");
+  b.disabled = true; b.textContent = "校验中…";
+  API.acctSync().then(r => {
+    b.disabled = false; b.textContent = "立即校验";
+    if (r && r.ok) {
+      renderSync(r.state);
+      if (r.state && r.state.error) say("校验失败：" + r.state.error + "（账号仍按本机缓存的用）");
+      else say("账号已校验，共 " + (r.state ? r.state.userCount : "?") + " 个", "ok");
+    } else {
+      say((r && r.error) || "校验失败");
+    }
+  }).catch(e => {
+    b.disabled = false; b.textContent = "立即校验";
+    say("校验出错：" + (e && e.message ? e.message : e));
+  });
+};
+
+document.getElementById("lnkMgr").onclick = () => {
+  if (!API || !API.mgrLogin) { say("账号管理不可用，请重新打开软件"); return; }
+  MGR.ticket = ""; MGR.view = "login";
+  openSheet("login");
+};
+document.getElementById("lnkPwd").onclick = () => {
+  if (!API || !API.pwdSelf) { say("修改密码不可用，请重新打开软件"); return; }
+  openSheet("pwd");
+};
+document.getElementById("shClose").onclick = closeSheet;
+$mask.addEventListener("click", e => { if (e.target === $mask) closeSheet(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $mask.classList.contains("on")) closeSheet();
+});
+
+window.addEventListener("load", () => {
+  /* 版本号显示在底部：和 updater.js 的 APP_VER 保持一致（每次发版 +0.01） */
+  /* ★ v1.45c：不再手写版本字符串（v1.45 之前漏改显示过 v1.40）——
+     从主进程取真实版本号，取不到兜底 v1.45。 */
+  let VER_TXT = "v1.48";
+  const setVer = () => {
+    try { $foot.textContent = VER_TXT; } catch (e) {}
+    try { const bv = document.getElementById("bver"); if (bv) bv.textContent = VER_TXT; } catch (e) {}
+  };
+  setVer();
+  try {
+    pmjsLogin.appVersion().then(v => {
+      v = String(v || "").trim().replace(/^v/i, "");
+      if (v) { VER_TXT = "v" + v; setVer(); }
+    }).catch(() => {});
+  } catch (e) {}
+  /* v1.36：底部的「用户管理」链接已隐藏，连点版本号的手势也按需求去掉了 ——
+     登录窗上没有任何进入账号管理的入口（功能代码仍在，必要时由网点侧维护）。 */
+  try { $foot.title = ""; $foot.onclick = null; } catch (e) {}
+  refreshState();
+  refreshAcct();
+  try {
+    if (API && API.onAcctChanged) API.onAcctChanged(st => { try { renderSync(st); } catch (e) {} });
+  } catch (e) {}
+  if ($u.value) $p.focus(); else { $u.focus(); $u.select(); }
+  setTimeout(() => {
+    try {
+      if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+      if ($u.value) $p.focus(); else $u.focus();
+    } catch (e) {}
+  }, 200);
+});
+</script>
+</body>
+</html>
