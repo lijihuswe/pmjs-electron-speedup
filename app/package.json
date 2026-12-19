@@ -32,7 +32,6 @@
         "nsis"
       ],
       "icon": "app.ico",
-      "signAndEditExecutable": false,
       "electronLanguages": [
         "zh-CN",
         "en-US"
