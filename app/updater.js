@@ -31,8 +31,8 @@ const http = require("http");
 const https = require("https");
 
 /* ---------------- 1. 版本与策略 ---------------- */
-const APP_VER = "1.50";
-const APP_BUILD = "2026-11-27";
+const APP_VER = "2.0.0";
+const APP_BUILD = "2026-12-19";
 
 /* 可用期限：★ 空串 = 永久，没有到期这回事（客户为一次性买断）。
    留空时下面的到期判定整段自动失效（daysBetween 拿不到日期 → 返回 null）：
