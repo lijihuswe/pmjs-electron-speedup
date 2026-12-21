@@ -1262,6 +1262,41 @@
        不会把 class 冲掉，行高也就不会来回跳。 */
   table.grid.fz-slim td.fzT, table.grid.fz-slim td.fzB {
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* ================= v2.01 电杆组装示意图（铁附件清单·单击杆型名打开） ================= */
+  .modal.asm-modal{ width:min(960px,95vw); max-width:none; padding:0; overflow:hidden;
+    display:flex; flex-direction:column; max-height:90vh; }
+  .asm-head{ display:flex; align-items:center; gap:10px; padding:13px 18px 11px;
+    border-bottom:1px solid var(--v36-line); }
+  .asm-head h3{ margin:0; flex:1; font-size:15px; color:var(--v36-text); }
+  .asm-head h3 span{ font-weight:400; color:var(--v36-text3); font-size:12.5px; margin-left:4px; }
+  .asm-x{ border:none; background:transparent; font-size:22px; line-height:1; color:var(--v36-text3);
+    cursor:pointer; padding:0 6px 3px; border-radius:8px; flex:0 0 auto; }
+  .asm-x:hover{ background:var(--v36-app); color:var(--v36-text); }
+  .asm-body{ display:flex; flex:1 1 auto; min-height:0; }
+  .asm-fig{ flex:0 0 380px; max-width:44%; padding:8px 6px 6px 14px; border-right:1px solid var(--v36-line);
+    background:var(--v36-app); overflow:auto; }
+  .asm-fig svg{ display:block; width:100%; height:auto; font-family:"Microsoft YaHei",sans-serif; }
+  .asm-list{ flex:1 1 auto; min-width:0; overflow:auto; padding:0 14px 8px 12px; }
+  .asm-list table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .asm-list th{ position:sticky; top:0; z-index:1; background:var(--v36-surface); text-align:left;
+    padding:7px 6px 5px; border-bottom:1px solid var(--v36-line); color:var(--v36-text2);
+    font-weight:600; white-space:nowrap; }
+  .asm-list td{ padding:5px 6px; border-bottom:1px dashed var(--v36-line-soft); color:var(--v36-text);
+    vertical-align:top; }
+  .asm-list tr[data-i]{ cursor:pointer; }
+  .asm-list tr.asm-hi td{ background:var(--v36-brand-soft); }
+  .asm-no{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px;
+    border-radius:9px; background:var(--v36-brand); color:#fff; font-size:11px; font-weight:700; }
+  .asm-kind{ display:inline-block; margin-left:4px; padding:0 5px; border-radius:4px;
+    background:var(--v36-app); color:var(--v36-text3); font-size:10.5px; line-height:16px;
+    vertical-align:1px; white-space:nowrap; }
+  .asm-num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .asm-fig [data-i]{ cursor:pointer; }
+  .asm-fig .asm-part.asm-hi > *{ filter:brightness(1.15) drop-shadow(0 0 2px rgba(27,108,196,.75)); }
+  .asm-fig .asm-badge.asm-hi circle{ fill:#E8590C; stroke:#A63D00; }
+  .asm-fig .asm-badge.asm-hi text{ fill:#fff; }
+  .asm-foot{ padding:7px 18px; border-top:1px solid var(--v36-line); color:var(--v36-text3);
+    font-size:12px; line-height:1.6; flex:0 0 auto; }
 </style>
 <script>/* 显示模式要在第一帧之前定好，否则深色用户会先看到一闪白 */
 (function () {
@@ -13787,6 +13822,30 @@ function bindGridEvents(tbl) {
   /* 2) 点击单元格：公式格 → 编辑公式；普通格 → 选中并直接进入编辑（保留原有习惯）。
      拖拽框选过 / Shift+点击扩选时不进入编辑，方便复制粘贴。 */
   tbl.addEventListener("click", e => {
+    /* v2.01 电杆组装示意图：铁附件清单里单击杆型模块名 → 稍候弹出组装图。
+       延时 300ms 是为了让双击（两次点击都落在同一格）还能照常进入单元格编辑；
+       拖拽框选后松手落下的那一下 click 不弹窗（SEL._dragMoved 在延时里被吃掉）。 */
+    try {
+      const _asmHit = poleAsmHit(e.target);
+      if (_asmHit) {
+        if (e.detail >= 2) {                       /* 双击的第二下：撤掉待弹窗，走原编辑流程 */
+          if (_asmClickTimer) { clearTimeout(_asmClickTimer); _asmClickTimer = 0; }
+        } else {
+          const _asmRow = _asmHit.row;
+          if (_asmClickTimer) clearTimeout(_asmClickTimer);
+          _asmClickTimer = setTimeout(function () {
+            _asmClickTimer = 0;
+            if (SEL._dragMoved) { SEL._dragMoved = false; return; }
+            try { poleAsmOpen(_asmRow); }
+            catch (err) { try { toast("组装图生成失败：" + ((err && err.message) || err), 7000); } catch (e2) {} }
+          }, 300);
+          SEL.rowcol = false;
+          return;
+        }
+      } else if (_asmClickTimer) {
+        clearTimeout(_asmClickTimer); _asmClickTimer = 0;
+      }
+    } catch (e0) {}
     /* v1.40：漏斗优先 —— 点它只开面板，不触发"选中整列"。
        漏斗在 th 内、又紧挨着拖宽手柄，这里必须先吃掉，否则一次点击两个动作。 */
     const fnl = (e.target && e.target.closest) ? e.target.closest(".funnel") : null;
@@ -16425,6 +16484,318 @@ try {
   }
   }
 })();
+
+/* ==========================================================================
+   v2.01 电杆组装示意图（铁附件清单 · 单击杆型模块名打开）
+   --------------------------------------------------------------------------
+   数据来源就是铁附件清单本身：每个「模块名称」（B 列，如 Z-M杆杆型铁附件明细）
+   从它这一行到下一个模块前一行，就是这根杆的全部铁附件。
+   图是按零件名称关键词自动归类的（横担/撑足/抱箍/垫铁/螺栓/拉线/绝缘子），
+   所以现有 61 个杆型、以后新加的杆型都不用单独画图。
+   图全部由本地代码生成（SVG 字符串），不引第三方库、不联网、不新增文件，
+   可沿用现有热更通道下发，不用重打安装器。
+   ========================================================================== */
+var _asmClickTimer = 0, _asmEscFn = null;
+var ASM_KIND_CN = { crossarm: "横担", brace: "撑足", hoop: "抱箍", pad: "垫铁", bolt: "螺栓", guy: "拉线", insulator: "绝缘子", other: "其它" };
+
+/* 零件名称 → 图上部件类型（顺序有讲究：先判特殊的，再判泛的） */
+function asmKindOf(name) {
+  var s = String(name == null ? "" : name).replace(/\s+/g, "");
+  if (/绝缘子|瓷瓶|瓷横担/.test(s)) return "insulator";
+  if (/拉线|钢绞线|拉线盘|拉线棒|线夹|花篮|延长环|UT型/.test(s)) return "guy";
+  if (/抱箍|抱铁|卡箍/.test(s)) return "hoop";
+  if (/横担/.test(s)) return "crossarm";
+  if (/撑足|斜撑|支撑|撑杆|撑铁/.test(s)) return "brace";
+  /* 螺栓要排在垫片之前：「双头螺栓…配双螺母垫片」带"垫片"二字，它仍是螺栓 */
+  if (/螺栓|螺杆|螺丝/.test(s)) return "bolt";
+  if (/垫铁|垫块|垫板|垫片/.test(s)) return "pad";
+  return "other";
+}
+
+/* 「模块名称」列：按表头文字找，找不到退回 B 列（内置模板 B2=模块名称） */
+function asmModuleCol() {
+  var ws = DATA && DATA["铁附件清单"];
+  if (!ws || !ws.cells) return 2;
+  var maxC = Math.min(ws.cols || 12, 30);
+  for (var r = 1; r <= 3; r++) {
+    for (var c = 1; c <= maxC; c++) {
+      var cell = ws.cells[colName(c) + r];
+      var v = (cell && typeof cell.v === "string") ? cell.v.trim() : "";
+      if (v && v.length <= 12 && /模块名称|模块|分段|分类/.test(v)) return c;
+    }
+  }
+  return 2;
+}
+
+/* 「单重」列：按表头文字找，找不到退回 D 列 */
+function asmSingleCol() {
+  var ws = DATA && DATA["铁附件清单"];
+  if (!ws || !ws.cells) return 4;
+  var maxC = Math.min(ws.cols || 12, 30);
+  for (var r = 1; r <= 3; r++) {
+    for (var c = 1; c <= maxC; c++) {
+      var cell = ws.cells[colName(c) + r];
+      var v = (cell && typeof cell.v === "string") ? cell.v.trim() : "";
+      if (v && v.length <= 8 && /单重/.test(v)) return c;
+    }
+  }
+  return 4;
+}
+
+/* 全部杆型模块：[{row, name, end}]（row=模块名所在行，end=下一模块前一行） */
+function asmModules() {
+  var ws = DATA && DATA["铁附件清单"];
+  if (!ws || !ws.cells) return [];
+  var mv = colName(asmModuleCol());
+  var rows = ws.rows || 0;
+  var out = [];
+  for (var r = 3; r <= rows; r++) {
+    var cell = ws.cells[mv + r];
+    var v = cell ? (typeof cell.v === "string" ? cell.v.trim() : (cell.v == null ? "" : String(cell.v).trim())) : "";
+    if (!v || v === "模块名称") continue;
+    if (out.length && out[out.length - 1].name === v) continue;   /* 同名连续：同一模块（未合并时每行都写） */
+    out.push({ row: r, name: v, end: rows });
+  }
+  for (var i = 0; i < out.length; i++) {
+    if (i + 1 < out.length) out[i].end = out[i + 1].row - 1;
+  }
+  return out;
+}
+
+/* 某个杆型模块的零件明细 */
+function asmPartsOf(moduleRow) {
+  var ws = DATA && DATA["铁附件清单"];
+  if (!ws || !ws.cells) return [];
+  var mods = asmModules(), m = null;
+  for (var i = 0; i < mods.length; i++) {
+    if (mods[i].row === moduleRow) { m = mods[i]; break; }
+  }
+  if (!m) return [];
+  var lay = (typeof ironSumLayout === "function") ? ironSumLayout("铁附件清单") : null;
+  var cDesc = colName((lay && lay.desc) || 3);
+  var cUnit = colName((lay && lay.unit) || 5);
+  var cQty  = colName((lay && lay.qty)  || 7);
+  var cSingle = colName(asmSingleCol());
+  var out = [];
+  for (var r = m.row; r <= m.end; r++) {
+    var dc = ws.cells[cDesc + r];
+    var nm = dc ? (typeof dc.v === "string" ? dc.v.trim() : (dc.v == null ? "" : String(dc.v).trim())) : "";
+    if (!nm) continue;
+    var uc = ws.cells[cUnit + r], qc = ws.cells[cQty + r], sc = ws.cells[cSingle + r];
+    var qv = qc ? qc.v : "";
+    var q = (typeof qv === "number") ? qv : (qv === "" || qv == null ? 0 : (isNaN(Number(qv)) ? 0 : Number(qv)));
+    var sv = sc ? sc.v : "";
+    var sgl = (sv === "" || sv == null) ? null : (isNaN(Number(sv)) ? null : Number(sv));
+    out.push({
+      row: r,
+      name: nm,
+      unit: uc && uc.v != null ? String(uc.v) : "",
+      qty: q,
+      single: sgl,
+      kind: asmKindOf(nm)
+    });
+  }
+  return out;
+}
+
+/* 生成 2D 组装示意图（SVG 字符串）。图上的 data-i = 零件在明细里的序号（从 0 起） */
+function asmSvg(parts) {
+  var byKind = {};
+  for (var i = 0; i < parts.length; i++) {
+    if (byKind[parts[i].kind] == null) byKind[parts[i].kind] = i;
+  }
+  var hoops = [];
+  for (var j = 0; j < parts.length; j++) {
+    if (parts[j].kind === "hoop" && hoops.length < 2) hoops.push(j);
+  }
+  var s = [];
+  s.push('<svg viewBox="0 0 440 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="电杆组装示意图">');
+  s.push('<defs>');
+  s.push('<linearGradient id="asmPoleG" x1="0" y1="0" x2="1" y2="0">' +
+         '<stop offset="0" stop-color="#98a3b0"/><stop offset=".42" stop-color="#dde3ea"/><stop offset="1" stop-color="#8a95a3"/></linearGradient>');
+  s.push('<linearGradient id="asmArmG" x1="0" y1="0" x2="0" y2="1">' +
+         '<stop offset="0" stop-color="#5f7083"/><stop offset="1" stop-color="#3a4857"/></linearGradient>');
+  s.push('</defs>');
+
+  /* 地面 + 电杆本体 */
+  s.push('<line x1="14" y1="520" x2="426" y2="520" stroke="#9fb0c3" stroke-width="2"/>');
+  s.push('<path d="M22 527 H96 M30 534 H78" stroke="#c4cfdb" stroke-width="1.3" opacity=".9"/>');
+  s.push('<path d="M161 70 L179 70 L189 520 L151 520 Z" fill="url(#asmPoleG)" stroke="#69747f" stroke-width="1.2"/>');
+  s.push('<ellipse cx="170" cy="70" rx="9" ry="3" fill="#eef1f5" stroke="#69747f" stroke-width="1"/>');
+
+  /* 撑足（斜撑） */
+  if (byKind.brace != null) {
+    s.push('<g class="asm-part" data-i="' + byKind.brace + '">' +
+      '<line class="asm-shape" x1="55" y1="101" x2="157" y2="166" stroke="#7d8b9b" stroke-width="5" stroke-linecap="round"/>' +
+      '<line class="asm-shape" x1="285" y1="101" x2="183" y2="166" stroke="#7d8b9b" stroke-width="5" stroke-linecap="round"/>' +
+      '</g>');
+  }
+
+  /* 拉线（虚线 + 拉线盘 + 拉线抱箍） */
+  if (byKind.guy != null) {
+    s.push('<g class="asm-part" data-i="' + byKind.guy + '">' +
+      '<line class="asm-shape" x1="179" y1="78" x2="396" y2="518" stroke="#5e6f81" stroke-width="2.3" stroke-dasharray="7 5"/>' +
+      '<rect class="asm-shape" x="376" y="516" width="44" height="8" rx="2" fill="#8d9bab" stroke="#3a4856" stroke-width="1"/>' +
+      '<rect class="asm-shape" x="152" y="110" width="36" height="8" rx="2.5" fill="#6d7d8e" stroke="#3a4856" stroke-width="1"/>' +
+      '</g>');
+  }
+
+  /* 横担 */
+  if (byKind.crossarm != null) {
+    s.push('<g class="asm-part" data-i="' + byKind.crossarm + '">' +
+      '<rect class="asm-shape" x="46" y="89" width="248" height="12" rx="2.5" fill="url(#asmArmG)" stroke="#2c3742" stroke-width="1"/>' +
+      '<circle cx="56" cy="95" r="2.4" fill="#c2ccd8"/><circle cx="284" cy="95" r="2.4" fill="#c2ccd8"/>' +
+      '</g>');
+  }
+
+  /* 绝缘子（示意件；若清单里确有绝缘子，则挂到它的序号上） */
+  var ins = '';
+  [80, 138, 202, 260].forEach(function (x) {
+    ins += '<rect x="' + (x - 4) + '" y="76" width="8" height="13" rx="2.5" fill="#dfe6ee" stroke="#8e9cae" stroke-width="1"/>' +
+           '<ellipse cx="' + x + '" cy="74" rx="6" ry="3.4" fill="#f2f6fa" stroke="#8e9cae" stroke-width="1"/>';
+  });
+  if (byKind.insulator != null) s.push('<g class="asm-part" data-i="' + byKind.insulator + '">' + ins + '</g>');
+  else s.push('<g opacity=".92">' + ins + '</g>');
+
+  /* 抱箍（最多画两个，其余编号只在右侧列表里） */
+  hoops.forEach(function (idx, k) {
+    var y = 156 + k * 17;
+    s.push('<g class="asm-part" data-i="' + idx + '">' +
+      '<rect class="asm-shape" x="147" y="' + y + '" width="46" height="11" rx="3.5" fill="#6d7d8e" stroke="#3a4856" stroke-width="1"/>' +
+      '<circle cx="170" cy="' + (y + 5.5) + '" r="2" fill="#d5dde7"/>' +
+      '</g>');
+  });
+
+  /* 垫铁 */
+  if (byKind.pad != null) {
+    s.push('<g class="asm-part" data-i="' + byKind.pad + '">' +
+      '<rect class="asm-shape" x="155" y="142" width="30" height="7" rx="1.5" fill="#8d9bab" stroke="#3a4856" stroke-width="1"/>' +
+      '</g>');
+  }
+
+  /* 螺栓（横担与杆的连接处） */
+  if (byKind.bolt != null) {
+    s.push('<g class="asm-part" data-i="' + byKind.bolt + '">' +
+      '<circle class="asm-shape" cx="122" cy="95" r="3.2" fill="#f0a43a" stroke="#8a5400" stroke-width=".8"/>' +
+      '<circle class="asm-shape" cx="218" cy="95" r="3.2" fill="#f0a43a" stroke="#8a5400" stroke-width=".8"/>' +
+      '</g>');
+  }
+
+  /* 编号气泡（最后画，压在所有零件上面） */
+  function badge(idx, cx, cy) {
+    if (idx == null) return "";
+    return '<g class="asm-badge" data-i="' + idx + '" transform="translate(' + cx + ',' + cy + ')">' +
+      '<circle r="10" fill="#ffffff" stroke="#1B6CC4" stroke-width="1.6"/>' +
+      '<text y="3.8" text-anchor="middle" font-size="11" font-weight="700" fill="#1B6CC4">' + (idx + 1) + '</text></g>';
+  }
+  s.push(badge(byKind.crossarm, 30, 95));
+  s.push(badge(byKind.brace, 96, 128));
+  s.push(badge(byKind.pad, 132, 146));
+  s.push(badge(hoops.length ? hoops[0] : null, 216, 166));
+  s.push(badge(byKind.bolt, 244, 74));
+  s.push(badge(byKind.guy, 324, 376));
+  s.push(badge(byKind.insulator, 58, 54));
+  s.push('</svg>');
+  return s.join("");
+}
+
+/* 点击判定：是不是点在「铁附件清单」的杆型模块名格上 */
+function poleAsmHit(target) {
+  if (cur !== "铁附件清单") return null;
+  if (!DATA || !DATA["铁附件清单"] || !DATA["铁附件清单"].cells) return null;
+  var td = (target && target.closest) ? target.closest("td[data-ref]") : null;
+  if (!td) return null;
+  var p = refToRC(td.dataset.ref);
+  if (!p || p.r < 3) return null;
+  if (p.c !== asmModuleCol()) return null;
+  var cell = DATA["铁附件清单"].cells[td.dataset.ref];
+  var v = cell ? cell.v : null;
+  v = (typeof v === "string") ? v.trim() : "";
+  if (!v || v === "模块名称") return null;
+  return { row: p.r };
+}
+
+/* 打开某个杆型模块的组装图弹窗 */
+function poleAsmOpen(moduleRow) {
+  var mods = asmModules(), m = null;
+  for (var i = 0; i < mods.length; i++) {
+    if (mods[i].row === moduleRow) { m = mods[i]; break; }
+  }
+  if (!m) { try { toast("没有找到这个杆型模块的明细行。", 5000); } catch (e) {} return; }
+  var parts = asmPartsOf(m.row);
+  if (!parts.length) { try { toast("「" + m.name + "」下面没有零件明细，画不出组装图。", 5000); } catch (e) {} return; }
+
+  var rows = [];
+  for (var k = 0; k < parts.length; k++) {
+    var p = parts[k];
+    rows.push('<tr data-i="' + k + '">' +
+      '<td><span class="asm-no">' + (k + 1) + '</span></td>' +
+      '<td>' + esc(p.name) + ' <span class="asm-kind">' + (ASM_KIND_CN[p.kind] || "其它") + '</span></td>' +
+      '<td class="asm-num">' + esc(fmt(p.qty)) + '</td>' +
+      '<td>' + esc(p.unit || "") + '</td>' +
+      '<td class="asm-num">' + (p.single == null ? "—" : esc(fmt(p.single))) + '</td>' +
+      '</tr>');
+  }
+  var html =
+    '<div class="asm-head">' +
+      '<h3>电杆组装示意图<span>· ' + esc(m.name) + ' · 共 ' + parts.length + ' 项零件</span></h3>' +
+      '<button class="asm-x" type="button" title="关闭" aria-label="关闭">×</button>' +
+    '</div>' +
+    '<div class="asm-body">' +
+      '<div class="asm-fig">' + asmSvg(parts) + '</div>' +
+      '<div class="asm-list">' +
+        '<table><thead><tr>' +
+          '<th style="width:32px">序号</th><th>零件名称</th>' +
+          '<th style="width:46px;text-align:right">数量</th><th style="width:36px">单位</th>' +
+          '<th style="width:60px;text-align:right">单重kg</th>' +
+        '</tr></thead><tbody>' + rows.join("") + '</tbody></table>' +
+      '</div>' +
+    '</div>' +
+    '<div class="asm-foot">图中蓝色圆号 = 右侧清单的序号；鼠标移到图上零件或右侧某一行，两边同步高亮。虚线为拉线；浅灰绝缘子为示意件，不属于本模块铁附件清单。</div>';
+
+  var box = modal(html);
+  box.classList.add("asm-modal");
+
+  /* 关闭按钮 */
+  var xb = box.querySelector(".asm-x");
+  if (xb) xb.onclick = function () { closeModal(); };
+
+  /* 两边同步高亮（事件委托） */
+  var body = box.querySelector(".asm-body");
+  var hiNow = null;
+  function setHi(i, on) {
+    var els = box.querySelectorAll('[data-i="' + i + '"]');
+    for (var t = 0; t < els.length; t++) {
+      if (els[t].classList) els[t].classList.toggle("asm-hi", !!on);
+    }
+  }
+  if (body) {
+    body.addEventListener("mouseover", function (ev) {
+      var el = (ev.target && ev.target.closest) ? ev.target.closest("[data-i]") : null;
+      var i = el ? el.getAttribute("data-i") : null;
+      if (i === hiNow) return;
+      if (hiNow != null) setHi(hiNow, false);
+      hiNow = i;
+      if (i != null) {
+        setHi(i, true);
+        var tr = box.querySelector('.asm-list tr[data-i="' + i + '"]');
+        if (tr && tr.scrollIntoView) { try { tr.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+      }
+    });
+    body.addEventListener("mouseleave", function () {
+      if (hiNow != null) setHi(hiNow, false);
+      hiNow = null;
+    });
+  }
+
+  /* Esc 关闭（每次打开只保留一个监听，旧的先摘掉） */
+  if (_asmEscFn) { try { document.removeEventListener("keydown", _asmEscFn, true); } catch (e) {} }
+  _asmEscFn = function (ev) {
+    if (ev.key === "Escape" && document.querySelector(".asm-modal")) closeModal();
+  };
+  document.addEventListener("keydown", _asmEscFn, true);
+}
+
 </script>
 </body>
 </html>
