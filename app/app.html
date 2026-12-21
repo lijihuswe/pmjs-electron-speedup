@@ -16638,13 +16638,16 @@ try {
    只读功能，不改数据、不占权限，可沿用现有热更通道下发，不用重打安装器。
    ========================================================================== */
 var _asmEscFn = null;
-var ASM_KIND_CN = { crossarm: "横担", brace: "撑足", hoop: "抱箍", pad: "垫铁", bolt: "螺栓", guy: "拉线", insulator: "绝缘子", other: "其它" };
+var ASM_KIND_CN = { crossarm: "横担", brace: "撑足", hoop: "抱箍", topHoop: "顶套抱箍", pad: "垫铁", bolt: "螺栓", guy: "拉线", insulator: "绝缘子", other: "其它" };
 
-/* 零件名称 → 图上部件类型（顺序有讲究：先判特殊的，再判泛的） */
+/* 零件名称 → 图上部件类型（顺序有讲究：先判特殊的，再判泛的）
+   顶套抱箍（双顶双抱/单顶双抱/双顶双抱箍/单顶方抱等）装在三角排列的杆顶中相处，
+   单独归为 topHoop，区别于普通横担抱箍/拉线抱箍；平行排列没有顶套抱箍。 */
 function asmKindOf(name) {
   var s = String(name == null ? "" : name).replace(/\s+/g, "");
   if (/绝缘子|瓷瓶|瓷横担/.test(s)) return "insulator";
   if (/拉线|钢绞线|拉线盘|拉线棒|线夹|花篮|延长环|UT型/.test(s)) return "guy";
+  if (/顶抱|顶套|顶.*抱箍|抱箍.*顶|单杆双顶/.test(s)) return "topHoop";
   if (/抱箍|抱铁|卡箍/.test(s)) return "hoop";
   if (/横担/.test(s)) return "crossarm";
   if (/撑足|斜撑|支撑|撑杆|撑铁/.test(s)) return "brace";
@@ -16752,9 +16755,10 @@ function asmSvg(parts, opt) {
   for (var i = 0; i < parts.length; i++) {
     if (byKind[parts[i].kind] == null) byKind[parts[i].kind] = i;
   }
-  var hoops = [];
+  var hoops = [], topHoops = [];
   for (var j = 0; j < parts.length; j++) {
-    if (parts[j].kind === "hoop" && hoops.length < 2) hoops.push(j);
+    if (parts[j].kind === "topHoop") topHoops.push(j);
+    else if (parts[j].kind === "hoop" && hoops.length < 2) hoops.push(j);
   }
   var s = [];
   s.push('<svg viewBox="0 0 440 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="电杆组装示意图">');
@@ -16818,7 +16822,23 @@ function asmSvg(parts, opt) {
   if (byKind.insulator != null) s.push('<g class="asm-part" data-i="' + byKind.insulator + '">' + ins + '</g>');
   else s.push('<g opacity=".92">' + ins + '</g>');
 
-  /* 抱箍（最多画两个，其余编号只在右侧列表里） */
+  /* 顶套抱箍（双顶双抱 / 单顶双抱 / 双顶双抱箍 / 单顶方抱等）：
+     只用于三角形排列，抱在杆顶中相绝缘子处，把顶相绝缘子支架固定在杆顶。
+     图纸 P1/P2/P3/P20：顶套抱箍位于杆顶、正对中相，不是横担下方；平行排列没有顶套抱箍。 */
+  if (mode === "triangle" && topHoops.length) {
+    var th = topHoops[0];
+    /* 杆顶中相：在顶相绝缘子(170,36)正下方、杆顶(约 y=70)处画两道抱板夹住电杆 */
+    s.push('<g class="asm-part" data-i="' + th + '">' +
+      '<rect class="asm-shape" x="158" y="52" width="24" height="7" rx="1.5" fill="#6d7d8e" stroke="#3a4856" stroke-width="1"/>' +
+      '<rect class="asm-shape" x="158" y="60" width="24" height="7" rx="1.5" fill="#7d8b9b" stroke="#3a4856" stroke-width="1"/>' +
+      '<circle class="asm-shape" cx="164" cy="55.5" r="1.5" fill="#d5dde7"/>' +
+      '<circle class="asm-shape" cx="176" cy="55.5" r="1.5" fill="#d5dde7"/>' +
+      '<circle class="asm-shape" cx="164" cy="63.5" r="1.5" fill="#d5dde7"/>' +
+      '<circle class="asm-shape" cx="176" cy="63.5" r="1.5" fill="#d5dde7"/>' +
+      '</g>');
+  }
+
+  /* 普通抱箍（横担抱箍/U型抱箍等，最多画两个）：抱在横担下方的电杆上 */
   hoops.forEach(function (idx, k) {
     var y = 156 + k * 17;
     s.push('<g class="asm-part" data-i="' + idx + '">' +
@@ -16827,10 +16847,10 @@ function asmSvg(parts, opt) {
       '</g>');
   });
 
-  /* 垫铁 */
+  /* M垫铁：垫在横担与电杆之间（横担 y≈89~101，紧贴横担下缘、夹住电杆） */
   if (byKind.pad != null) {
     s.push('<g class="asm-part" data-i="' + byKind.pad + '">' +
-      '<rect class="asm-shape" x="155" y="142" width="30" height="7" rx="1.5" fill="#8d9bab" stroke="#3a4856" stroke-width="1"/>' +
+      '<rect class="asm-shape" x="156" y="101" width="28" height="6" rx="1.2" fill="#8d9bab" stroke="#3a4856" stroke-width="1"/>' +
       '</g>');
   }
 
@@ -16851,7 +16871,9 @@ function asmSvg(parts, opt) {
   }
   s.push(badge(byKind.crossarm, 30, 95));
   s.push(badge(byKind.brace, 96, 128));
-  s.push(badge(byKind.pad, 132, 146));
+  /* 顶套抱箍编号放杆顶中相旁（仅三角排列画出）；普通抱箍编号仍在横担下方 */
+  if (mode === "triangle" && topHoops.length) s.push(badge(topHoops[0], 210, 46));
+  s.push(badge(byKind.pad, 132, 106));
   s.push(badge(hoops.length ? hoops[0] : null, 216, 166));
   s.push(badge(byKind.bolt, 244, 74));
   s.push(badge(byKind.guy, 324, 376));
