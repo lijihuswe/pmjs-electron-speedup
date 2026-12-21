@@ -1273,8 +1273,27 @@
     cursor:pointer; padding:0 6px 3px; border-radius:8px; flex:0 0 auto; }
   .asm-x:hover{ background:var(--v36-app); color:var(--v36-text); }
   .asm-body{ display:flex; flex:1 1 auto; min-height:0; }
-  .asm-side{ flex:0 0 198px; display:flex; flex-direction:column; min-height:0;
+  .asm-side{ flex:0 0 236px; display:flex; flex-direction:column; min-height:0;
     border-right:1px solid var(--v36-line); background:var(--v36-surface); }
+  .asm-tabs{ display:flex; gap:4px; padding:9px 8px 0; flex:0 0 auto; }
+  .asm-tab{ flex:1 1 0; height:27px; border:1px solid var(--v36-line); border-radius:8px;
+    background:var(--v36-app); color:var(--v36-text2); font:600 12px/1 "Microsoft YaHei",sans-serif;
+    cursor:pointer; padding:0; }
+  .asm-tab:hover{ color:var(--v36-brand); border-color:var(--v36-brand-line); }
+  .asm-tab.on{ background:var(--v36-brand); border-color:var(--v36-brand); color:#fff; }
+  .asm-sec{ padding:7px 9px 3px; font-size:10.5px; color:var(--v36-text3); letter-spacing:.3px; }
+  .asm-grp{ padding:4px 6px 5px; border-radius:8px; margin:0 2px; }
+  .asm-grp.on{ background:var(--v36-brand-soft); }
+  .asm-grp-h{ display:flex; align-items:center; gap:6px; padding:2px 2px 4px;
+    font-size:12.5px; line-height:1.45; color:var(--v36-text); }
+  .asm-grp.on .asm-grp-h{ color:var(--v36-brand); font-weight:600; }
+  .asm-modes{ display:flex; gap:4px; padding-left:2px; }
+  .asm-mode{ flex:1 1 0; height:23px; border:1px solid var(--v36-line); border-radius:6px;
+    background:var(--v36-surface); color:var(--v36-text2); font:12px/1 "Microsoft YaHei",sans-serif;
+    cursor:pointer; padding:0; white-space:nowrap; }
+  .asm-mode:hover{ border-color:var(--v36-brand-line); color:var(--v36-brand); }
+  .asm-mode.on{ background:var(--v36-brand); border-color:var(--v36-brand); color:#fff; }
+  .asm-mode:focus-visible, .asm-tab:focus-visible{ outline:2px solid var(--v36-brand); outline-offset:1px; }
   .asm-q{ padding:8px 8px 6px; flex:0 0 auto; }
   .asm-q input{ width:100%; box-sizing:border-box; height:28px; padding:0 9px;
     font:12.5px/1 "Microsoft YaHei",sans-serif; border:1px solid var(--v36-line); border-radius:8px;
@@ -16600,8 +16619,14 @@ function asmPartsOf(moduleRow) {
   return out;
 }
 
-/* 生成 2D 组装示意图（SVG 字符串）。图上的 data-i = 零件在明细里的序号（从 0 起） */
-function asmSvg(parts) {
+/* 生成 2D 组装示意图（SVG 字符串）。
+   opt.mode：「parallel」= 水平平行排列（默认），「triangle」= 三角形排列（杆顶 1 相 + 横担 2 相）
+   opt.wires：导线根数（10kV 3 根、380V 四线 4 根、220V 二线 2 根）
+   图上的 data-i = 零件在明细里的序号（从 0 起） */
+function asmSvg(parts, opt) {
+  opt = opt || {};
+  var mode = opt.mode === "triangle" ? "triangle" : "parallel";
+  var wires = opt.wires === 4 ? 4 : (opt.wires === 2 ? 2 : 3);
   var byKind = {};
   for (var i = 0; i < parts.length; i++) {
     if (byKind[parts[i].kind] == null) byKind[parts[i].kind] = i;
@@ -16650,12 +16675,25 @@ function asmSvg(parts) {
       '</g>');
   }
 
-  /* 绝缘子（示意件；若清单里确有绝缘子，则挂到它的序号上） */
-  var ins = '';
-  [80, 138, 202, 260].forEach(function (x) {
-    ins += '<rect x="' + (x - 4) + '" y="76" width="8" height="13" rx="2.5" fill="#dfe6ee" stroke="#8e9cae" stroke-width="1"/>' +
-           '<ellipse cx="' + x + '" cy="74" rx="6" ry="3.4" fill="#f2f6fa" stroke="#8e9cae" stroke-width="1"/>';
-  });
+  /* 绝缘子（示意件；若清单里确有绝缘子，则挂到它的序号上）
+     平行排列：沿横担水平排开（按导线根数 2/3/4）；
+     三角形排列：杆顶 1 相 + 横担上 2 相（上 1 下 2 成三角）
+     蓝色细实线只表示导线怎么排，不是零件、不进清单 */
+  function insOne(x, y, tall) {
+    return '<rect x="' + (x - 4) + '" y="' + y + '" width="8" height="' + (tall ? 18 : 13) + '" rx="2.5" fill="#dfe6ee" stroke="#8e9cae" stroke-width="1"/>' +
+           '<ellipse cx="' + x + '" cy="' + (y - 2) + '" rx="6" ry="3.4" fill="#f2f6fa" stroke="#8e9cae" stroke-width="1"/>';
+  }
+  var ins = "";
+  if (mode === "triangle") {
+    /* 三角：顶相立杆顶支架上，下两相在横担两侧；三角形连线 顶(170,34)-左(96,74)-右(244,74) */
+    s.push('<rect x="163" y="52" width="14" height="18" rx="2" fill="#8d9bab" stroke="#3a4856" stroke-width="1"/>');
+    s.push('<path d="M170 34 L96 74 L244 74 Z" fill="none" stroke="#2E86E0" stroke-width="1.4" opacity=".6"/>');
+    ins += insOne(170, 36, true) + insOne(96, 76) + insOne(244, 76);
+  } else {
+    var xs = wires === 4 ? [72, 137, 203, 268] : (wires === 2 ? [121, 219] : [96, 170, 244]);
+    s.push('<line x1="' + (xs[0] - 12) + '" y1="74" x2="' + (xs[xs.length - 1] + 12) + '" y2="74" stroke="#2E86E0" stroke-width="1.4" opacity=".6"/>');
+    for (var wx = 0; wx < xs.length; wx++) ins += insOne(xs[wx], 76);
+  }
   if (byKind.insulator != null) s.push('<g class="asm-part" data-i="' + byKind.insulator + '">' + ins + '</g>');
   else s.push('<g opacity=".92">' + ins + '</g>');
 
@@ -16701,23 +16739,77 @@ function asmSvg(parts) {
   return s.join("");
 }
 
-/* 打开电杆组装示意图弹窗：左侧选杆型（可筛选），右侧看组装图与零件明细。
-   入口是工具区「电杆组装」按钮；传 moduleRow 可指定默认选中哪个杆型。 */
-function poleAsmOpen(moduleRow) {
+/* 一个铁附件模块属于哪个大类（10kV / 380V / 220V），是不是杆型。
+   大类按 A 列分段标题定（10kV部分 / 低压部分 / 户表部分）；
+   低压与户表按模块名分：四线→380V，二线→220V；10kV 里名字带「杆」的是杆型（分平行 / 三角排列）。 */
+function asmClassOf(row, name) {
+  var ws = DATA && DATA["铁附件清单"];
+  var sec = "";
+  if (ws && ws.cells) {
+    for (var r = row; r >= 3; r--) {
+      var c = ws.cells["A" + r];
+      var v = c ? String(c.v == null ? "" : c.v).trim() : "";
+      if (v && !/^\d+$/.test(v)) { sec = v; break; }
+    }
+  }
+  var nm = String(name || "");
+  if (/10kV/i.test(sec)) return { cat: "10kV", pole: /杆/.test(nm) };
+  if (/低压/.test(sec)) {
+    if (/T接二线/.test(nm)) return { cat: "220V", pole: false };
+    if (/四线/.test(nm)) return { cat: "380V", pole: false };
+    if (/^2?D4/.test(nm)) return { cat: "380V", pole: false };
+    if (/^2?D2/.test(nm)) return { cat: "220V", pole: false };
+    if (/电缆上杆/.test(nm)) return { cat: "380V", pole: false };
+    return { cat: "220V", pole: false };
+  }
+  if (/户表/.test(sec)) return { cat: /四线/.test(nm) ? "380V" : "220V", pole: false };
+  return { cat: "10kV", pole: /杆/.test(nm) };
+}
+
+/* 组装目录：按大类分组。
+   10kV → poles（杆型，每条有平行 / 三角形两种排列）+ others（电缆引下、设备支架等，单条）
+   380V → items（四线类，水平排列，4 根导线）
+   220V → items（二线类，水平排列，2 根导线） */
+function asmCatalog() {
+  var mods = asmModules();
+  var out = {
+    "10kV": { key: "10kV", wires: 3, poles: [], others: [] },
+    "380V": { key: "380V", wires: 4, items: [] },
+    "220V": { key: "220V", wires: 2, items: [] }
+  };
+  for (var i = 0; i < mods.length; i++) {
+    var m = mods[i];
+    var cls = asmClassOf(m.row, m.name);
+    var it = { row: m.row, name: m.name, cnt: asmPartsOf(m.row).length, pole: !!cls.pole };
+    if (cls.cat === "10kV") {
+      if (cls.pole) out["10kV"].poles.push(it);
+      else out["10kV"].others.push(it);
+    } else {
+      out[cls.cat].items.push(it);
+    }
+  }
+  return out;
+}
+
+/* 打开电杆组装示意图弹窗：左侧按大类（10kV / 380V / 220V）与杆型选择，
+   右侧看图与明细。10kV 的每个杆型都列出「平行排列」「三角形排列」两种。
+   入口是工具区「电杆组装」按钮；可选传 moduleRow / moduleMode 指定默认显示的杆型与排列。 */
+function poleAsmOpen(moduleRow, moduleMode) {
+  var CAT = asmCatalog();
   var mods = asmModules();
   if (!mods.length) {
     try { toast("「铁附件清单」里没有找到杆型模块，画不出组装图。", 6000); } catch (e) {}
     return;
   }
 
-  var picks = [];
-  for (var i = 0; i < mods.length; i++) {
-    var cnt = asmPartsOf(mods[i].row).length;
-    picks.push('<div class="asm-pick" role="button" tabindex="0" data-row="' + mods[i].row + '"' +
-      ' title="' + esc(mods[i].name) + '">' +
-      '<span class="asm-pick-n">' + esc(mods[i].name) + '</span>' +
-      '<span class="asm-pick-c">' + cnt + '</span></div>');
-  }
+  /* 所有可查看条目的扁平表（便于按 row 反查大类） */
+  var flat = [];
+  ["10kV", "380V", "220V"].forEach(function (k) {
+    var g = CAT[k];
+    (g.poles || []).forEach(function (it) { flat.push({ cat: k, it: it }); });
+    (g.others || []).forEach(function (it) { flat.push({ cat: k, it: it }); });
+    (g.items || []).forEach(function (it) { flat.push({ cat: k, it: it }); });
+  });
 
   var html =
     '<div class="asm-head">' +
@@ -16726,15 +16818,18 @@ function poleAsmOpen(moduleRow) {
     '</div>' +
     '<div class="asm-body">' +
       '<div class="asm-side">' +
-        '<div class="asm-q"><input id="asmQ" type="text" placeholder="筛选杆型…" spellcheck="false" autocomplete="off"></div>' +
-        '<div class="asm-picks" id="asmPicks">' + picks.join("") +
-          '<div class="asm-empty-pick" id="asmNone" style="display:none">没有匹配的杆型</div>' +
+        '<div class="asm-tabs" id="asmTabs">' +
+          '<button type="button" class="asm-tab" data-cat="10kV">10kV</button>' +
+          '<button type="button" class="asm-tab" data-cat="380V">380V</button>' +
+          '<button type="button" class="asm-tab" data-cat="220V">220V</button>' +
         '</div>' +
+        '<div class="asm-q"><input id="asmQ" type="text" placeholder="筛选杆型…" spellcheck="false" autocomplete="off"></div>' +
+        '<div class="asm-picks" id="asmPicks"></div>' +
       '</div>' +
       '<div class="asm-fig" id="asmFig"></div>' +
       '<div class="asm-list" id="asmList"></div>' +
     '</div>' +
-    '<div class="asm-foot">左侧单击杆型切换查看；图中蓝色圆号 = 右侧明细的序号，鼠标移到图上零件或明细某一行，两边同步高亮。虚线为拉线；浅灰绝缘子为示意件，不属于该模块的铁附件清单。</div>';
+    '<div class="asm-foot">左侧先选大类（10kV / 380V / 220V）和杆型；10kV 杆型分「平行排列」（三相水平排开）与「三角形排列」（上 1 相、下 2 相），单击切换。蓝色圆号 = 右侧明细的序号，鼠标移到图上零件或明细行，两边同步高亮。蓝色细线为导线排列示意（平行 = 同高一条线，三角 = 上 1 下 2 连线）；深灰虚线为拉线；浅灰绝缘子为示意件（380V 四线、220V 二线按各自线数水平排列），不属于铁附件清单。</div>';
 
   var box = modal(html);
   box.classList.add("asm-modal");
@@ -16743,11 +16838,12 @@ function poleAsmOpen(moduleRow) {
   var fig = box.querySelector("#asmFig");
   var list = box.querySelector("#asmList");
   var picksBox = box.querySelector("#asmPicks");
+  var tabsBox = box.querySelector("#asmTabs");
   var q = box.querySelector("#asmQ");
-  var noneTip = box.querySelector("#asmNone");
   var hiNow = null;
+  var state = { cat: "", row: null, mode: null };
 
-  /* 两边同步高亮（事件委托，切杆型后不用重绑） */
+  /* 两边同步高亮（事件委托，切杆型 / 切排列后不用重绑） */
   function setHi(idx, on) {
     var els = box.querySelectorAll('[data-i="' + idx + '"]');
     for (var t = 0; t < els.length; t++) {
@@ -16755,34 +16851,7 @@ function poleAsmOpen(moduleRow) {
     }
   }
 
-  /* 显示某个杆型：更新副标题、图、明细与左侧选中态 */
-  function showModule(row) {
-    var m = null;
-    for (var i = 0; i < mods.length; i++) {
-      if (mods[i].row === row) { m = mods[i]; break; }
-    }
-    if (!m) return;
-
-    if (hiNow != null) { setHi(hiNow, false); hiNow = null; }
-
-    var ps = picksBox.querySelectorAll(".asm-pick");
-    for (var k = 0; k < ps.length; k++) {
-      ps[k].classList.toggle("on", Number(ps[k].getAttribute("data-row")) === row);
-    }
-    var on = picksBox.querySelector(".asm-pick.on");
-    if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: "nearest" }); } catch (e) {} }
-
-    var parts = asmPartsOf(row);
-    if (!parts.length) {
-      sub.textContent = " · " + m.name + " · 无零件明细";
-      fig.innerHTML = '<div class="asm-empty">这个模块下面没有零件明细。</div>';
-      list.innerHTML = "";
-      return;
-    }
-
-    sub.textContent = " · " + m.name + " · 共 " + parts.length + " 项零件";
-    fig.innerHTML = asmSvg(parts);
-
+  function partsTableHtml(parts) {
     var rows = [];
     for (var j = 0; j < parts.length; j++) {
       var p = parts[j];
@@ -16794,41 +16863,158 @@ function poleAsmOpen(moduleRow) {
         '<td class="asm-num">' + (p.single == null ? "—" : esc(fmt(p.single))) + '</td>' +
         '</tr>');
     }
-    list.innerHTML = '<table><thead><tr>' +
+    return '<table><thead><tr>' +
       '<th style="width:32px">序号</th><th>零件名称</th>' +
       '<th style="width:46px;text-align:right">数量</th><th style="width:36px">单位</th>' +
       '<th style="width:60px;text-align:right">单重kg</th>' +
       '</tr></thead><tbody>' + rows.join("") + '</tbody></table>';
   }
 
+  function pickHtml(it) {
+    return '<div class="asm-pick" role="button" tabindex="0" data-row="' + it.row + '" data-mode="normal"' +
+      ' data-name="' + esc(it.name) + '" title="' + esc(it.name) + '">' +
+      '<span class="asm-pick-n">' + esc(it.name) + '</span>' +
+      '<span class="asm-pick-c">' + it.cnt + '</span></div>';
+  }
+
+  /* 按大类重画左侧列表 */
+  function renderPicks(catKey) {
+    var g = CAT[catKey] || { poles: [], others: [], items: [] };
+    var h = [];
+    if (g.poles) {
+      if (g.poles.length) {
+        h.push('<div class="asm-sec">10kV 杆型（单击排列方式查看）</div>');
+        for (var i = 0; i < g.poles.length; i++) {
+          var it = g.poles[i];
+          h.push('<div class="asm-grp" data-row="' + it.row + '" data-name="' + esc(it.name) + '">' +
+            '<div class="asm-grp-h" title="' + esc(it.name) + '">' +
+              '<span class="asm-pick-n">' + esc(it.name) + '</span>' +
+              '<span class="asm-pick-c">' + it.cnt + '</span>' +
+            '</div>' +
+            '<div class="asm-modes">' +
+              '<button type="button" class="asm-mode" data-row="' + it.row + '" data-mode="parallel">平行排列</button>' +
+              '<button type="button" class="asm-mode" data-row="' + it.row + '" data-mode="triangle">三角形排列</button>' +
+            '</div>' +
+          '</div>');
+        }
+      }
+      if (g.others.length) {
+        h.push('<div class="asm-sec">10kV 其它（电缆引下、设备支架等）</div>');
+        for (var j = 0; j < g.others.length; j++) h.push(pickHtml(g.others[j]));
+      }
+    } else if (g.items && g.items.length) {
+      h.push('<div class="asm-sec">' + (catKey === "380V" ? "四线（380V）· 水平排列" : "二线（220V）· 水平排列") + '</div>');
+      for (var k = 0; k < g.items.length; k++) h.push(pickHtml(g.items[k]));
+    }
+    h.push('<div class="asm-empty-pick" id="asmNone" style="display:none">没有匹配的杆型</div>');
+    picksBox.innerHTML = h.join("");
+    applyFilter();
+    markSel();
+  }
+
+  function applyFilter() {
+    var kw = String(q.value || "").trim().toLowerCase();
+    var els = picksBox.querySelectorAll(".asm-grp, .asm-pick");
+    var shown = 0;
+    for (var i = 0; i < els.length; i++) {
+      var nm = String(els[i].getAttribute("data-name") || "").toLowerCase();
+      var hit = !kw || nm.indexOf(kw) >= 0;
+      els[i].style.display = hit ? "" : "none";
+      if (hit) shown++;
+    }
+    var tip = box.querySelector("#asmNone");
+    if (tip) tip.style.display = shown ? "none" : "";
+  }
+
+  function markTab(catKey) {
+    var bs = tabsBox.querySelectorAll(".asm-tab");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle("on", bs[i].getAttribute("data-cat") === catKey);
+    }
+  }
+
+  function markSel() {
+    var ons = picksBox.querySelectorAll(".on");
+    for (var i = 0; i < ons.length; i++) ons[i].classList.remove("on");
+    var tgt = null;
+    if (state.mode === "parallel" || state.mode === "triangle") {
+      tgt = picksBox.querySelector('.asm-mode[data-row="' + state.row + '"][data-mode="' + state.mode + '"]');
+      if (tgt) {
+        tgt.classList.add("on");
+        var g = tgt.closest ? tgt.closest(".asm-grp") : null;
+        if (g) g.classList.add("on");
+      }
+    } else {
+      tgt = picksBox.querySelector('.asm-pick[data-row="' + state.row + '"]');
+      if (tgt) tgt.classList.add("on");
+    }
+    if (tgt && tgt.scrollIntoView) { try { tgt.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+  }
+
+  /* 显示指定杆型 / 排列方式 */
+  function show(row, mode) {
+    var e = null;
+    for (var i = 0; i < flat.length; i++) {
+      if (flat[i].it.row === row) { e = flat[i]; break; }
+    }
+    if (!e) return;
+    var it = e.it, catKey = e.cat, isPole = !!it.pole;
+    var md = isPole ? (mode === "triangle" ? "triangle" : "parallel") : "normal";
+    if (hiNow != null) { setHi(hiNow, false); hiNow = null; }
+
+    var catChanged = state.cat !== catKey;
+    state = { cat: catKey, row: row, mode: md };
+    if (catChanged) renderPicks(catKey);
+    markTab(catKey);
+    markSel();
+
+    var parts = asmPartsOf(row);
+    var label = isPole ? (md === "triangle" ? "三角形排列" : "平行排列") : "";
+    if (!parts.length) {
+      sub.textContent = " · " + catKey + (label ? " · " + label : "") + " · " + it.name + " · 无零件明细";
+      fig.innerHTML = '<div class="asm-empty">这个模块下面没有零件明细。</div>';
+      list.innerHTML = "";
+      return;
+    }
+    sub.textContent = " · " + catKey + (label ? " · " + label : "") + " · " + it.name + " · 共 " + parts.length + " 项零件";
+    fig.innerHTML = asmSvg(parts, {
+      mode: isPole && md === "triangle" ? "triangle" : "parallel",
+      wires: catKey === "380V" ? 4 : (catKey === "220V" ? 2 : 3)
+    });
+    list.innerHTML = partsTableHtml(parts);
+  }
+
   /* 关闭按钮 */
   var xb = box.querySelector(".asm-x");
   if (xb) xb.onclick = function () { closeModal(); };
 
-  /* 左侧单击 / 回车 选杆型 */
-  function pickFrom(ev) {
-    var el = (ev.target && ev.target.closest) ? ev.target.closest(".asm-pick") : null;
-    if (!el) return;
-    showModule(Number(el.getAttribute("data-row")));
-  }
-  picksBox.addEventListener("click", pickFrom);
-  picksBox.addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickFrom(ev); }
+  /* 左侧：切大类、点排列按钮 / 点条目 */
+  tabsBox.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest(".asm-tab") : null;
+    if (!b) return;
+    var key = b.getAttribute("data-cat");
+    if (!key || key === state.cat) return;
+    var g = CAT[key], first = null;
+    if (g.poles && g.poles.length) first = g.poles[0].row;
+    else if (g.others && g.others.length) first = g.others[0].row;
+    else if (g.items && g.items.length) first = g.items[0].row;
+    if (first != null) show(first, "parallel");
   });
 
-  /* 筛选杆型（按名称包含关键字） */
-  q.addEventListener("input", function () {
-    var kw = String(q.value || "").trim().toLowerCase();
-    var ps = picksBox.querySelectorAll(".asm-pick");
-    var shown = 0;
-    for (var i = 0; i < ps.length; i++) {
-      var nm = ps[i].querySelector(".asm-pick-n").textContent.toLowerCase();
-      var hit = !kw || nm.indexOf(kw) >= 0;
-      ps[i].style.display = hit ? "" : "none";
-      if (hit) shown++;
-    }
-    if (noneTip) noneTip.style.display = shown ? "none" : "";
+  picksBox.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest(".asm-mode, .asm-pick") : null;
+    if (!el) return;
+    show(Number(el.getAttribute("data-row")), el.getAttribute("data-mode"));
   });
+  picksBox.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var el = ev.target && ev.target.closest ? ev.target.closest(".asm-pick") : null;
+    if (!el) return;
+    ev.preventDefault();
+    show(Number(el.getAttribute("data-row")), "normal");
+  });
+
+  q.addEventListener("input", applyFilter);
 
   /* 图上零件 ↔ 明细行 悬停同步高亮 */
   var body = box.querySelector(".asm-body");
@@ -16858,18 +17044,21 @@ function poleAsmOpen(moduleRow) {
   };
   document.addEventListener("keydown", _asmEscFn, true);
 
-  /* 默认选中：调用方指定的行 > 当前选中格所在的杆型（仅当当前是铁附件清单） > 第一个 */
-  var defRow = null;
+  /* 默认显示：调用方指定 > 当前选中格所在杆型（铁附件清单里）> 10kV 第一个杆型 */
+  var defRow = null, defMode = moduleMode || null;
   if (moduleRow != null) {
-    for (var d = 0; d < mods.length; d++) if (mods[d].row === moduleRow) defRow = moduleRow;
+    for (var f = 0; f < flat.length; f++) if (flat[f].it.row === moduleRow) { defRow = moduleRow; break; }
   }
   if (defRow == null && cur === "铁附件清单" && SEL && SEL.a && SEL.a.r >= 3) {
     for (var z = 0; z < mods.length; z++) {
       if (SEL.a.r >= mods[z].row && SEL.a.r <= mods[z].end) { defRow = mods[z].row; break; }
     }
   }
-  if (defRow == null) defRow = mods[0].row;
-  showModule(defRow);
+  if (defRow == null) {
+    if (CAT["10kV"].poles.length) { defRow = CAT["10kV"].poles[0].row; defMode = "parallel"; }
+    else if (flat.length) defRow = flat[0].it.row;
+  }
+  if (defRow != null) show(defRow, defMode);
 }
 
 </script>
