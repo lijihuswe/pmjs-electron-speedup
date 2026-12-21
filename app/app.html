@@ -1334,6 +1334,126 @@
   .asm-fig .asm-badge.asm-hi text{ fill:#fff; }
   .asm-foot{ padding:7px 18px; border-top:1px solid var(--v36-line); color:var(--v36-text3);
     font-size:12px; line-height:1.6; flex:0 0 auto; }
+  /* ================= v2.03 自由组装：零件库 · 距离标注 · 校准规则 ================= */
+  .asm-head h3 #asmTitle{ font-weight:600; color:var(--v36-text); font-size:15px; margin-left:0; }
+  .asm-pages{ display:flex; gap:2px; padding:2px; border:1px solid var(--v36-line); border-radius:9px;
+    background:var(--v36-app); flex:0 0 auto; }
+  .asm-page{ height:24px; padding:0 10px; border:none; border-radius:7px; background:transparent;
+    color:var(--v36-text2); font:600 12px/1 "Microsoft YaHei",sans-serif; cursor:pointer; white-space:nowrap; }
+  .asm-page:hover{ color:var(--v36-brand); }
+  .asm-page.on{ background:var(--v36-brand); color:#fff; }
+  .asm-page:focus-visible{ outline:2px solid var(--v36-brand); outline-offset:1px; }
+  .modal.asm-modal.asm-wide{ width:min(1400px,97vw); }
+  .fz-wrap{ display:flex; flex:1 1 auto; min-height:0; }
+  .fz-left{ flex:0 0 218px; display:flex; flex-direction:column; min-height:0;
+    border-right:1px solid var(--v36-line); background:var(--v36-surface); }
+  .fz-q{ padding:8px 8px 4px; flex:0 0 auto; }
+  .fz-wrap .fz-q input{ width:100%; box-sizing:border-box; height:26px; margin:0; padding:0 8px;
+    font:12px/1 "Microsoft YaHei",sans-serif; border:1px solid var(--v36-line); border-radius:8px;
+    background:var(--v36-app); color:var(--v36-text); outline:none; }
+  .fz-q input:focus{ border-color:var(--v36-brand); background:var(--v36-surface); }
+  .fz-lib{ flex:1 1 auto; min-height:0; overflow:auto; padding:0 5px 10px; }
+  .fz-cat{ padding:7px 5px 2px; font-size:10.5px; color:var(--v36-text3); letter-spacing:.3px; }
+  .fz-item{ display:flex; align-items:center; gap:7px; padding:4px 6px; border-radius:7px;
+    cursor:grab; font-size:12.5px; line-height:1.35; color:var(--v36-text2); user-select:none; }
+  .fz-item:hover{ background:var(--v36-brand-soft); color:var(--v36-brand); }
+  .fz-item:active{ cursor:grabbing; }
+  .fz-item svg{ flex:0 0 36px; width:36px; height:26px; overflow:visible; }
+  .fz-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; background:var(--v36-app); }
+  .fz-top{ flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:6px 10px;
+    border-bottom:1px solid var(--v36-line); flex-wrap:wrap; }
+  .fz-top-lb{ font-size:11.5px; color:var(--v36-text3); }
+  .fz-seg{ display:flex; gap:2px; padding:2px; border:1px solid var(--v36-line); border-radius:8px;
+    background:var(--v36-surface); }
+  .fz-seg button{ height:22px; padding:0 7px; border:none; border-radius:6px; background:transparent;
+    color:var(--v36-text2); font:12px/1 "Microsoft YaHei",sans-serif; cursor:pointer; }
+  .fz-seg button:hover{ color:var(--v36-brand); }
+  .fz-seg button.on{ background:var(--v36-brand); color:#fff; }
+  .fz-wrap .fz-sel{ flex:0 0 auto; width:auto; height:24px; margin:0; border:1px solid var(--v36-line); border-radius:7px;
+    background:var(--v36-surface); color:var(--v36-text); font:12px/1 "Microsoft YaHei",sans-serif;
+    padding:0 3px; }
+  .fz-btn{ flex:0 0 auto; height:24px; padding:0 8px; border:1px solid var(--v36-line); border-radius:7px;
+    background:var(--v36-surface); color:var(--v36-text2); font:12px/1 "Microsoft YaHei",sans-serif;
+    cursor:pointer; white-space:nowrap; }
+  .fz-btn:hover{ border-color:var(--v36-brand-line); color:var(--v36-brand); }
+  .fz-btn.danger:hover{ border-color:#d92d20; color:#d92d20; }
+  .fz-chk{ flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; font-size:12px;
+    color:var(--v36-text2); cursor:pointer; user-select:none; white-space:nowrap; }
+  .fz-stat{ margin-left:auto; font-size:12px; font-weight:700; white-space:nowrap; }
+  .fz-stat.ok{ color:#2b8a3e; }
+  .fz-stat.bad{ color:#d92d20; }
+  html[data-theme="dark"] .fz-stat.ok{ color:#69db7c; }
+  html[data-theme="dark"] .fz-stat.bad{ color:#ff6b6b; }
+  .fz-stage{ flex:1 1 auto; min-height:0; overflow:auto; padding:4px 4px 6px; display:flex;
+    align-items:flex-start; justify-content:center; }
+  .fz-stage svg{ display:block; flex:0 0 auto; width:auto; height:auto; max-width:100%; max-height:100%;
+    font-family:"Microsoft YaHei",sans-serif; user-select:none; touch-action:none; }
+  .fz-part{ cursor:move; }
+  .fz-part.fz-sel .fz-hit{ stroke:#1B6CC4; stroke-width:1; }
+  .fz-part.fz-bad .fz-body *{ stroke:#d92d20 !important; }
+  .fz-part.fz-bad .fz-body rect[fill]:not([fill="none"]):not([fill="transparent"]){ fill:#fde2df; }
+  .fz-selbox{ fill:none; stroke:#1B6CC4; stroke-width:1.1; stroke-dasharray:3 2.5; pointer-events:none; }
+  .fz-t{ font-size:10.5px; fill:var(--v36-text2); }
+  .fz-t3{ font-size:9.3px; fill:var(--v36-text3); }
+  .fz-phase{ font-size:9px; font-weight:700; }
+  .fz-st1{ font-size:10.5px; font-weight:700; fill:var(--v36-brand); }
+  .fz-st2{ font-size:9.2px; fill:var(--v36-text2); }
+  .fz-empty-pick{ padding:14px 10px; font-size:12px; color:var(--v36-text3); text-align:center; }
+  .fz-right{ flex:0 0 300px; display:flex; flex-direction:column; min-height:0;
+    border-left:1px solid var(--v36-line); background:var(--v36-surface); overflow:auto; }
+  .fz-sec{ padding:9px 12px 7px; }
+  .fz-sec + .fz-sec{ border-top:1px solid var(--v36-line); }
+  .fz-sech{ display:flex; align-items:center; gap:6px; margin:0 0 6px; font-size:12px; font-weight:700;
+    color:var(--v36-text); }
+  .fz-sech small{ font-weight:400; color:var(--v36-text3); font-size:11px; }
+  .fz-hint{ font-size:12px; color:var(--v36-text3); line-height:1.6; }
+  .fz-prop{ display:grid; grid-template-columns:auto 1fr; gap:5px 8px; align-items:center;
+    font-size:12px; color:var(--v36-text2); }
+  .fz-prop label{ white-space:nowrap; }
+  .fz-wrap .fz-prop input[type=number], .fz-wrap .fz-prop select{ width:100%; box-sizing:border-box; height:24px; margin:0;
+    border:1px solid var(--v36-line); border-radius:6px; background:var(--v36-app); color:var(--v36-text);
+    font:12px/1 "Microsoft YaHei",sans-serif; padding:0 5px; }
+  .fz-prop input:focus, .fz-prop select:focus{ outline:none; border-color:var(--v36-brand);
+    background:var(--v36-surface); }
+  .fz-prop-btns{ display:flex; gap:6px; margin-top:8px; }
+  .fz-pname{ font-size:13px; font-weight:700; color:var(--v36-text); margin:0 0 7px; display:flex;
+    align-items:center; gap:6px; flex-wrap:wrap; }
+  .fz-tag{ padding:0 5px; border-radius:4px; background:var(--v36-brand-soft); color:var(--v36-brand);
+    font-size:10.5px; font-weight:400; line-height:16px; }
+  .fz-bads{ margin:0 0 2px; }
+  .fz-baditem{ display:flex; gap:5px; padding:5px 7px; margin-bottom:4px; border-radius:6px;
+    background:#fdecea; border:1px solid #f5c2bd; color:#b3261e; font-size:11.5px; line-height:1.5;
+    cursor:pointer; }
+  .fz-baditem:hover{ background:#fbdcd8; }
+  .fz-okitem{ padding:5px 7px; border-radius:6px; background:var(--v36-ok-soft);
+    border:1px solid var(--v36-ok-line); color:var(--v36-ok); font-size:11.5px; }
+  html[data-theme="dark"] .fz-baditem{ background:#3a1d1b; border-color:#6b2c27; color:#ff9a92; }
+  html[data-theme="dark"] .fz-baditem:hover{ background:#482321; }
+  .fz-rule{ display:flex; align-items:center; gap:4px; padding:3px 0; font-size:11.5px;
+    color:var(--v36-text2); }
+  .fz-rule input[type=checkbox]{ margin:0 1px 0 0; flex:0 0 auto; }
+  .fz-rn{ flex:1 1 60px; min-width:0; line-height:1.35; }
+  .fz-rop{ color:var(--v36-text3); flex:0 0 auto; }
+  .fz-rv{ flex:0 0 46px; width:46px; height:20px; border:1px solid var(--v36-line); border-radius:5px;
+    background:var(--v36-app); color:var(--v36-text); font:11.5px/1 "Microsoft YaHei",sans-serif;
+    padding:0 3px; text-align:right; }
+  .fz-rv:focus{ outline:none; border-color:var(--v36-brand); }
+  .fz-ru{ color:var(--v36-text3); font-size:10.5px; flex:0 0 auto; }
+  .fz-rbad{ flex:0 0 auto; color:#d92d20; font-size:10.5px; font-weight:700; }
+  html[data-theme="dark"] .fz-rbad{ color:#ff6b6b; }
+  .fz-rule.off{ opacity:.55; }
+  .fz-rule.off .fz-rn{ text-decoration:line-through; }
+  .fz-rule.hasbad .fz-rn{ color:#b3261e; }
+  html[data-theme="dark"] .fz-rule.hasbad .fz-rn{ color:#ff9a92; }
+  .fz-rform{ margin-top:5px; padding:7px 8px; border:1px dashed var(--v36-line); border-radius:7px;
+    display:grid; gap:5px; font-size:11.5px; }
+  .fz-wrap .fz-rform input, .fz-wrap .fz-rform select{ width:100%; box-sizing:border-box; height:22px; margin:0;
+    border:1px solid var(--v36-line); border-radius:5px; background:var(--v36-app); color:var(--v36-text);
+    font:11.5px/1 "Microsoft YaHei",sans-serif; padding:0 4px; }
+  .fz-rform-row{ display:flex; gap:5px; align-items:center; }
+  .fz-rform-row > input, .fz-rform-row > select, .fz-rform-row > button{ flex:1 1 0; min-width:0; }
+  .fz-rform-row > .fz-rop, .fz-rform-row > .fz-ru{ flex:0 0 auto; }
+
 </style>
 <script>/* 显示模式要在第一帧之前定好，否则深色用户会先看到一闪白 */
 (function () {
@@ -16813,10 +16933,14 @@ function poleAsmOpen(moduleRow, moduleMode) {
 
   var html =
     '<div class="asm-head">' +
-      '<h3>电杆组装示意图<span id="asmSub"></span></h3>' +
+      '<h3><span id="asmTitle">电杆组装示意图</span><span id="asmSub"></span></h3>' +
+      '<div class="asm-pages">' +
+        '<button type="button" class="asm-page on" data-page="view">杆型示意图</button>' +
+        '<button type="button" class="asm-page" data-page="free">自由组装 · 校验</button>' +
+      '</div>' +
       '<button class="asm-x" type="button" title="关闭" aria-label="关闭">×</button>' +
     '</div>' +
-    '<div class="asm-body">' +
+    '<div class="asm-body" id="asmViewBody">' +
       '<div class="asm-side">' +
         '<div class="asm-tabs" id="asmTabs">' +
           '<button type="button" class="asm-tab" data-cat="10kV">10kV</button>' +
@@ -16829,7 +16953,8 @@ function poleAsmOpen(moduleRow, moduleMode) {
       '<div class="asm-fig" id="asmFig"></div>' +
       '<div class="asm-list" id="asmList"></div>' +
     '</div>' +
-    '<div class="asm-foot">左侧先选大类（10kV / 380V / 220V）和杆型；10kV 杆型分「平行排列」（三相水平排开）与「三角形排列」（上 1 相、下 2 相），单击切换。蓝色圆号 = 右侧明细的序号，鼠标移到图上零件或明细行，两边同步高亮。蓝色细线为导线排列示意（平行 = 同高一条线，三角 = 上 1 下 2 连线）；深灰虚线为拉线；浅灰绝缘子为示意件（380V 四线、220V 二线按各自线数水平排列），不属于铁附件清单。</div>';
+    '<div class="fz-wrap" id="asmFreeWrap" style="display:none"></div>' +
+    '<div class="asm-foot" id="asmFoot">左侧先选大类（10kV / 380V / 220V）和杆型；10kV 杆型分「平行排列」（三相水平排开）与「三角形排列」（上 1 相、下 2 相），单击切换。蓝色圆号 = 右侧明细的序号，鼠标移到图上零件或明细行，两边同步高亮。蓝色细线为导线排列示意（平行 = 同高一条线，三角 = 上 1 下 2 连线）；深灰虚线为拉线；浅灰绝缘子为示意件（380V 四线、220V 二线按各自线数水平排列），不属于铁附件清单。</div>';
 
   var box = modal(html);
   box.classList.add("asm-modal");
@@ -17059,6 +17184,1085 @@ function poleAsmOpen(moduleRow, moduleMode) {
     else if (flat.length) defRow = flat[0].it.row;
   }
   if (defRow != null) show(defRow, defMode);
+  asmPagesInit(box);
+}
+
+/* ================= v2.03 自由组装：零件库 · 距离标注 · 校准规则 =================
+   入口：「电杆组装」弹窗顶部页签「自由组装 · 校验」。
+   坐标：X = 距杆中心水平偏移（mm，右为正）；Y = 距地面安装高度（mm，向上为正）。
+   显示比例：X 0.12 px/mm、Y 0.045 px/mm（纵向压缩示意，标注一律真实 mm）。 */
+var FZ_SX = 0.12, FZ_SY = 0.045, FZ_W = 780, FZ_CX = 390, FZ_TOP = 800;
+var FZ_PH_COL = { A: "#D9A400", B: "#2E9E44", C: "#D92D20", N: "#1B6CC4" };
+var FZ_CATS = ["横担 · 支架", "抱箍 · 铁附件", "绝缘子 · 金具", "开关 · 设备", "拉线 · 标识"];
+var FZ_KINDS = {
+  phaseH: "相线水平距离（同层相间）",
+  phaseV: "上下相线垂直距离（水平投影重叠）",
+  layerGap: "上下层安装件垂直间距",
+  topGap: "顶层安装件距杆顶距离",
+  devHeight: "开关设备底部距地高度",
+  fuseGap: "跌落式熔断器与下方设备间距",
+  groundClear: "相线最小对地距离",
+  overlap: "零件不得相互重叠"
+};
+
+/* ---------------- 图元库（局部 px，原点 = 安装锚点） ---------------- */
+var FZ_LIB = (function () {
+  function bx(x1, x2, y1, y2) { return { x1: x1, x2: x2, y1: y1, y2: y2 }; }
+  function insPx(cx, by, hh) {
+    hh = hh || 11;
+    var s = '<rect x="' + (cx - 3) + '" y="' + (by - hh) + '" width="6" height="' + hh + '" rx="1.6" fill="#efe6d4" stroke="#8d7858" stroke-width=".9"/>' +
+      '<path d="M' + (cx - 3) + ' ' + (by - hh * 0.66).toFixed(1) + 'h6M' + (cx - 3) + ' ' + (by - hh * 0.34).toFixed(1) + 'h6" stroke="#8d7858" stroke-width=".8"/>' +
+      '<circle cx="' + cx + '" cy="' + (by - hh - 1.6).toFixed(1) + '" r="2.1" fill="#f6efdd" stroke="#8d7858" stroke-width=".8"/>';
+    return s;
+  }
+  function armPx(span) {
+    var L = Math.max(20, span * FZ_SX / 2);
+    return '<rect x="' + (-L).toFixed(1) + '" y="-3" width="' + (2 * L).toFixed(1) + '" height="6" rx="1.4" fill="#5a6e82" stroke="#2e4052" stroke-width="1"/>' +
+      '<circle cx="' + (-L + 6).toFixed(1) + '" cy="0" r="1.7" fill="#cfdbe7"/><circle cx="' + (L - 6).toFixed(1) + '" cy="0" r="1.7" fill="#cfdbe7"/>';
+  }
+  function fusePx(cx, by) {
+    return '<g transform="translate(' + cx + ',' + by + ')">' +
+      '<line x1="0" y1="0" x2="2.6" y2="-16" stroke="#42556a" stroke-width="4.8" stroke-linecap="round"/>' +
+      '<line x1="0" y1="0" x2="2.6" y2="-16" stroke="#e4ecf3" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="1" y="-19.2" width="5.8" height="3.2" rx="1" fill="#7d93a8" stroke="#42556a" stroke-width=".8"/>' +
+      '<rect x="-3.2" y="-2.2" width="5.8" height="3.2" rx="1" fill="#7d93a8" stroke="#42556a" stroke-width=".8"/>' +
+      '</g>';
+  }
+  function hoopPx() {
+    return '<rect x="-15" y="-4.6" width="30" height="9.2" rx="3" fill="#7b8fa3" stroke="#3d5064" stroke-width="1"/>' +
+      '<circle cx="-10.5" cy="0" r="1.5" fill="#dbe6f0"/><circle cx="10.5" cy="0" r="1.5" fill="#dbe6f0"/>';
+  }
+  var L = {};
+
+  /* —— 横担 · 支架 —— */
+  L.arm = {
+    name: "角钢横担", cat: FZ_CATS[0], dim: true, solid: true, spanDef: 2000, spanEdit: true,
+    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 30); },
+    draw: function (p) { return armPx(p.span); }
+  };
+  L.arm3p = {
+    name: "横担+3绝缘子（平行）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true,
+    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 345); },
+    anchors: function () { return [{ dx: -350, dy: 345, ph: "A" }, { dx: 0, dy: 345, ph: "B" }, { dx: 350, dy: 345, ph: "C" }]; },
+    draw: function (p) { return armPx(p.span) + insPx(-350 * FZ_SX, -3, 11) + insPx(0, -3, 11) + insPx(350 * FZ_SX, -3, 11); }
+  };
+  L.arm2t = {
+    name: "横担+2绝缘子（三角下相）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true,
+    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 345); },
+    anchors: function () { return [{ dx: -350, dy: 345, ph: "A" }, { dx: 350, dy: 345, ph: "C" }]; },
+    draw: function (p) { return armPx(p.span) + insPx(-350 * FZ_SX, -3, 11) + insPx(350 * FZ_SX, -3, 11); }
+  };
+  L.ins1 = {
+    name: "杆顶单绝缘子（三角顶相）", cat: FZ_CATS[0], dim: true, solid: true, wire: true,
+    bbox: function () { return bx(-70, 70, 0, 420); },
+    anchors: [{ dx: 0, dy: 410, ph: "B" }],
+    draw: function () {
+      return '<rect x="-11" y="-3.5" width="22" height="3.5" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".9"/>' + insPx(0, -3.5, 13);
+    }
+  };
+  L.ct = {
+    name: "瓷横担", cat: FZ_CATS[0], dim: true, solid: true, wire: true,
+    bbox: function () { return bx(-350, 350, -30, 60); },
+    anchors: function () { return [{ dx: -330, dy: 30, ph: "A" }, { dx: 0, dy: 30, ph: "B" }, { dx: 330, dy: 30, ph: "C" }]; },
+    draw: function () {
+      return '<rect x="-40" y="-2.4" width="80" height="4.8" rx="2.2" fill="#efe6d4" stroke="#8d7858" stroke-width=".9"/>' +
+        '<path d="M-30 -2.4v4.8M-18 -2.4v4.8M-6 -2.4v4.8M6 -2.4v4.8M18 -2.4v4.8M30 -2.4v4.8" stroke="#8d7858" stroke-width=".7"/>';
+    }
+  };
+  L.armfuse = {
+    name: "跌落式熔断器横担", cat: FZ_CATS[0], dim: true, solid: true, spanDef: 1500, spanEdit: true,
+    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 495); },
+    anchors: function () { return [{ dx: -300, dy: 490, ph: "A", t: "d" }, { dx: 0, dy: 490, ph: "B", t: "d" }, { dx: 300, dy: 490, ph: "C", t: "d" }]; },
+    draw: function (p) { return armPx(p.span) + fusePx(-36, -3) + fusePx(0, -3) + fusePx(36, -3); }
+  };
+  L.brace = {
+    name: "角钢撑脚", cat: FZ_CATS[0],
+    bbox: function () { return bx(-500, 500, -30, 580); },
+    draw: function () {
+      return '<path d="M-58 25 L-17 -1 M58 25 L17 -1" fill="none" stroke="#6b7f93" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<circle cx="-58" cy="25" r="1.9" fill="#3d5064"/><circle cx="58" cy="25" r="1.9" fill="#3d5064"/>';
+    }
+  };
+
+  /* —— 抱箍 · 铁附件 —— */
+  L.hoop = {
+    name: "单抱箍", cat: FZ_CATS[1],
+    bbox: function () { return bx(-140, 140, -50, 50); },
+    draw: hoopPx
+  };
+  L.hoop2 = {
+    name: "双顶双抱抱箍", cat: FZ_CATS[1],
+    bbox: function () { return bx(-140, 140, -90, 90); },
+    draw: function () {
+      return '<rect x="-14" y="-7.5" width="28" height="5.5" rx="2.4" fill="#7b8fa3" stroke="#3d5064" stroke-width=".9"/>' +
+        '<rect x="-14" y="2" width="28" height="5.5" rx="2.4" fill="#7b8fa3" stroke="#3d5064" stroke-width=".9"/>' +
+        '<circle cx="-9" cy="-4.7" r="1.3" fill="#dbe6f0"/><circle cx="-9" cy="4.7" r="1.3" fill="#dbe6f0"/>';
+    }
+  };
+  L.hoop3 = {
+    name: "双耳撑脚抱箍", cat: FZ_CATS[1],
+    bbox: function () { return bx(-190, 190, -60, 60); },
+    draw: function () {
+      return hoopPx() +
+        '<rect x="-23" y="-2.2" width="8" height="4.4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>' +
+        '<rect x="15" y="-2.2" width="8" height="4.4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
+    }
+  };
+  L.hoopf = {
+    name: "拉线抱箍", cat: FZ_CATS[1],
+    bbox: function () { return bx(-140, 140, -30, 110); },
+    draw: function () {
+      return hoopPx() + '<path d="M-7 -9.5 h14 v5 h-14 z" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/><circle cx="0" cy="-7" r="1.4" fill="#dbe6f0"/>';
+    }
+  };
+  L.hoopu = {
+    name: "横担 U 型抱箍", cat: FZ_CATS[1],
+    bbox: function () { return bx(-140, 140, -60, 60); },
+    draw: function () {
+      return '<path d="M-16 -7 H-11 V3 a2.5 2.5 0 0 0 2.5 2.5 H8.5 A2.5 2.5 0 0 0 11 3 V-7 H16" fill="none" stroke="#5a6e82" stroke-width="3" stroke-linecap="round"/>' +
+        '<rect x="-18" y="-10" width="6" height="6" rx="1" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/><rect x="12" y="-10" width="6" height="6" rx="1" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/>';
+    }
+  };
+  L.pad = {
+    name: "M 垫铁", cat: FZ_CATS[1],
+    bbox: function () { return bx(-100, 100, -25, 25); },
+    draw: function () { return '<rect x="-11" y="-2.6" width="22" height="5.2" rx="1.2" fill="#93a5b8" stroke="#4d6074" stroke-width=".8"/>'; }
+  };
+  L.base = {
+    name: "底盘", cat: FZ_CATS[1],
+    bbox: function () { return bx(-160, 160, -30, 30); },
+    draw: function () { return '<rect x="-17" y="-3.5" width="34" height="7" rx="1.6" fill="#8ea0b2" stroke="#4d6074" stroke-width=".9"/>'; }
+  };
+
+  /* —— 绝缘子 · 金具 —— */
+  L.ins = {
+    name: "柱式绝缘子", cat: FZ_CATS[2], dim: true, wire: true, hasPhase: true,
+    bbox: function () { return bx(-60, 60, 0, 330); },
+    anchors: [{ dx: 0, dy: 325 }],
+    draw: function () { return insPx(0, 0, 13); }
+  };
+  L.string = {
+    name: "耐张绝缘子串", cat: FZ_CATS[2], dim: true, wire: true, hasPhase: true,
+    bbox: function () { return bx(-120, 120, -30, 150); },
+    anchors: [{ dx: 0, dy: 140 }],
+    draw: function () {
+      return '<rect x="-13" y="-3" width="26" height="6" rx="2.2" fill="#e6edf4" stroke="#45586c" stroke-width=".9"/>' +
+        '<path d="M-8 -3v6M-2 -3v6M4 -3v6M10 -3v6" stroke="#45586c" stroke-width=".8"/>' +
+        '<circle cx="-16" cy="0" r="2" fill="#7b8fa3"/><circle cx="16" cy="0" r="2" fill="#7b8fa3"/>';
+    }
+  };
+  L.ring = {
+    name: "验电接地环", cat: FZ_CATS[2],
+    bbox: function () { return bx(-30, 110, -60, 60); },
+    draw: function () {
+      return '<rect x="0" y="-1.5" width="5" height="3" fill="#5a6e82"/>' +
+        '<circle cx="8.5" cy="0" r="4.5" fill="none" stroke="#5a6e82" stroke-width="1.4"/>';
+    }
+  };
+  L.jbc = {
+    name: "并沟线夹", cat: FZ_CATS[2],
+    bbox: function () { return bx(-80, 80, -40, 40); },
+    draw: function () {
+      return '<rect x="-7" y="-4" width="14" height="3.4" rx="1.2" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/>' +
+        '<rect x="-7" y="0.6" width="14" height="3.4" rx="1.2" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/>' +
+        '<circle cx="0" cy="0" r="1.3" fill="#dbe6f0"/>';
+    }
+  };
+  L.sxj = {
+    name: "设备线夹", cat: FZ_CATS[2],
+    bbox: function () { return bx(-80, 80, -45, 45); },
+    draw: function () {
+      return '<rect x="-9" y="-2.6" width="18" height="5.2" rx="1.4" fill="#9fb2c6" stroke="#3d5064" stroke-width=".8"/>' +
+        '<circle cx="-5" cy="0" r="1.4" fill="#465a6e"/><circle cx="5" cy="0" r="1.4" fill="#465a6e"/>';
+    }
+  };
+
+  L.ntclamp = {
+    name: "耐张线夹", cat: FZ_CATS[2],
+    bbox: function () { return bx(-110, 110, -50, 50); },
+    draw: function () {
+      return '<path d="M-9 0 L3 -3.2 L9 0 L3 3.2 Z" fill="#9fb2c6" stroke="#3d5064" stroke-width=".8"/>' +
+        '<circle cx="4" cy="0" r="1.6" fill="#54687c"/>';
+    }
+  };
+  L.xclamp = {
+    name: "悬垂线夹", cat: FZ_CATS[2],
+    bbox: function () { return bx(-100, 100, -70, 70); },
+    draw: function () {
+      return '<path d="M-6 -5 v7 a6 6 0 0 0 12 0 v-7" fill="none" stroke="#5a6e82" stroke-width="2"/>' +
+        '<circle cx="0" cy="-6" r="2.2" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/>' +
+        '<line x1="-9" y1="5" x2="9" y2="5" stroke="#9fb2c6" stroke-width="2" stroke-linecap="round"/>';
+    }
+  };
+  L.guyins = {
+    name: "拉线绝缘子", cat: FZ_CATS[2],
+    bbox: function () { return bx(-80, 80, -90, 90); },
+    draw: function () {
+      return '<rect x="-1.5" y="-8" width="3" height="16" fill="#afc0d2"/>' +
+        '<ellipse cx="0" cy="-3.6" rx="5" ry="2" fill="#efe6d4" stroke="#8d7858" stroke-width=".8"/>' +
+        '<ellipse cx="0" cy="3.6" rx="5" ry="2" fill="#efe6d4" stroke="#8d7858" stroke-width=".8"/>';
+    }
+  };
+
+  /* —— 开关 · 设备 —— */
+  L.breaker = {
+    name: "柱上断路器", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
+    bbox: function () { return bx(-430, 430, 0, 910); },
+    anchors: function () { return [{ dx: -167, dy: 910, ph: "A", t: "d" }, { dx: 0, dy: 910, ph: "B", t: "d" }, { dx: 167, dy: 910, ph: "C", t: "d" }]; },
+    draw: function () {
+      var s = '<rect x="-27" y="-4" width="54" height="4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>' +
+        '<rect x="-24" y="-24" width="48" height="20" rx="3" fill="#e6edf4" stroke="#45586c" stroke-width="1.1"/>' +
+        '<rect x="-12" y="-20" width="24" height="7" rx="1.5" fill="#b9c9d9" stroke="#45586c" stroke-width=".8"/>' +
+        '<circle cx="-18" cy="-14" r="2" fill="#ff8a65" stroke="#8a3a1e" stroke-width=".7"/>';
+      [-20, 0, 20].forEach(function (x) {
+        s += '<rect x="' + (x - 2.6) + '" y="-39" width="5.2" height="15" rx="2.2" fill="#cfdce8" stroke="#45586c" stroke-width=".9"/>' +
+          '<ellipse cx="' + x + '" cy="-39.5" rx="4" ry="1.8" fill="#eef3f8" stroke="#45586c" stroke-width=".7"/>';
+      });
+      return s;
+    }
+  };
+  L.sw = {
+    name: "隔离刀闸", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
+    bbox: function () { return bx(-380, 380, 0, 465); },
+    anchors: function () { return [{ dx: -142, dy: 460, ph: "A", t: "d" }, { dx: 0, dy: 460, ph: "B", t: "d" }, { dx: 142, dy: 460, ph: "C", t: "d" }]; },
+    draw: function () {
+      var s = '<rect x="-25" y="-3" width="50" height="3" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
+      [-17, 0, 17].forEach(function (x) {
+        s += '<rect x="' + (x - 3) + '" y="-7" width="6" height="4.5" rx="1" fill="#cfdce8" stroke="#45586c" stroke-width=".8"/>' +
+          '<line x1="' + x + '" y1="-7" x2="' + (x + 3) + '" y2="-19" stroke="#9fb2c6" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="' + (x + 3) + '" cy="-19" r="1.8" fill="#7b8fa3"/>';
+      });
+      return s;
+    }
+  };
+  L.fuse = {
+    name: "跌落式熔断器", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
+    bbox: function () { return bx(-380, 380, 0, 495); },
+    anchors: function () { return [{ dx: -133, dy: 490, ph: "A", t: "d" }, { dx: 0, dy: 490, ph: "B", t: "d" }, { dx: 133, dy: 490, ph: "C", t: "d" }]; },
+    draw: function () {
+      return '<rect x="-22" y="-3" width="44" height="3" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>' +
+        fusePx(-16, -3) + fusePx(0, -3) + fusePx(16, -3);
+    }
+  };
+  L.arrester = {
+    name: "氧化锌避雷器", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
+    bbox: function () { return bx(-330, 330, 0, 400); },
+    anchors: function () { return [{ dx: -117, dy: 400, ph: "A", t: "d" }, { dx: 0, dy: 400, ph: "B", t: "d" }, { dx: 117, dy: 400, ph: "C", t: "d" }]; },
+    draw: function () {
+      var s = '<rect x="-18" y="-3" width="36" height="3" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
+      [-14, 0, 14].forEach(function (x) {
+        s += '<rect x="' + (x - 2) + '" y="-15" width="4" height="12" rx="1.6" fill="#dfe7ef" stroke="#45586c" stroke-width=".8"/>' +
+          '<path d="M' + (x - 2) + ' -12h4M' + (x - 2) + ' -9h4M' + (x - 2) + ' -6h4" stroke="#8b9aab" stroke-width=".6"/>' +
+          '<circle cx="' + x + '" cy="-16.2" r="1.7" fill="#cfdce8" stroke="#45586c" stroke-width=".7"/>';
+      });
+      return s;
+    }
+  };
+  L.trans = {
+    name: "柱上变压器", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
+    bbox: function () { return bx(-430, 430, 0, 1300); },
+    anchors: function () { return [{ dx: -167, dy: 1290, ph: "A", t: "d" }, { dx: 0, dy: 1290, ph: "B", t: "d" }, { dx: 167, dy: 1290, ph: "C", t: "d" }]; },
+    draw: function () {
+      var s = '<rect x="-16" y="-3" width="32" height="3" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>' +
+        '<rect x="-35" y="-46" width="70" height="43" rx="3" fill="#e6edf4" stroke="#45586c" stroke-width="1.2"/>' +
+        '<path d="M-35 -32h70M-35 -24h70" stroke="#8b9aab" stroke-width=".8"/>' +
+        '<rect x="-17" y="-43" width="34" height="8" rx="1.5" fill="#b9c9d9" stroke="#45586c" stroke-width=".8"/>';
+      [-20, 0, 20].forEach(function (x) {
+        s += '<rect x="' + (x - 2.4) + '" y="-57" width="4.8" height="11" rx="2" fill="#cfdce8" stroke="#45586c" stroke-width=".9"/>' +
+          '<ellipse cx="' + x + '" cy="-57.5" rx="3.8" ry="1.7" fill="#eef3f8" stroke="#45586c" stroke-width=".7"/>';
+      });
+      return s;
+    }
+  };
+
+  /* —— 拉线 · 标识 —— */
+  L.guy = {
+    name: "拉线（示意）", cat: FZ_CATS[4],
+    bbox: function () { return bx(-1000, 60, -1200, 100); },
+    draw: function () {
+      return '<line x1="0" y1="0" x2="-96" y2="50" stroke="#5e6f81" stroke-width="1.8" stroke-dasharray="5 3.5"/>' +
+        '<rect x="-8" y="-2.4" width="16" height="4.8" rx="1.2" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/>' +
+        '<ellipse cx="-96" cy="52" rx="9" ry="2.6" fill="#93a5b8" stroke="#3d5064" stroke-width=".8"/>';
+    }
+  };
+  L.plate = {
+    name: "杆号牌", cat: FZ_CATS[4],
+    bbox: function () { return bx(-80, 80, -50, 50); },
+    draw: function () {
+      return '<rect x="-8" y="-5.5" width="16" height="11" rx="1.5" fill="#fbfdff" stroke="#4d6074" stroke-width=".9"/>' +
+        '<path d="M-5 -2h10M-5 1h10" stroke="#8b9aab" stroke-width=".8"/>';
+    }
+  };
+  L.plate2 = {
+    name: "相序牌", cat: FZ_CATS[4],
+    bbox: function () { return bx(-130, 130, -50, 50); },
+    draw: function () {
+      return '<rect x="-11" y="-4.5" width="8" height="9" rx="1" fill="#f6d56a" stroke="#8a6d1a" stroke-width=".8"/>' +
+        '<rect x="-1.5" y="-4.5" width="8" height="9" rx="1" fill="#79c98b" stroke="#2c6b3a" stroke-width=".8"/>' +
+        '<rect x="8" y="-4.5" width="8" height="9" rx="1" fill="#f08c84" stroke="#8a3a1e" stroke-width=".8"/>' +
+        '<rect x="14" y="-1.5" width="6" height="3" fill="#5a6e82"/>';
+    }
+  };
+  return L;
+})();
+
+/* ---------------- 默认校准规则（参照杆型组装图标注 + 国网典设常用值；界面可改） ---------------- */
+function fzDefaultRules() {
+  var cfg = {
+    "10kV": [["phaseH", "相线水平距离（同层相间）", 350], ["phaseV", "上下相线垂直距离（水平投影重叠）", 600],
+      ["layerGap", "上下层安装件垂直间距", 600], ["topGap", "顶层安装件距杆顶距离", 150],
+      ["devHeight", "开关设备底部距地高度", 4500], ["fuseGap", "跌落式熔断器与下方设备间距", 700],
+      ["groundClear", "相线最小对地距离", 5500]],
+    "380V": [["phaseH", "相线水平距离（同层相间）", 300], ["phaseV", "上下相线垂直距离（水平投影重叠）", 400],
+      ["layerGap", "上下层安装件垂直间距", 400], ["topGap", "顶层安装件距杆顶距离", 150],
+      ["devHeight", "开关设备底部距地高度", 3500], ["fuseGap", "跌落式熔断器与下方设备间距", 700],
+      ["groundClear", "相线最小对地距离", 5000]],
+    "220V": [["phaseH", "相线水平距离（同层相间）", 400], ["phaseV", "上下相线垂直距离（水平投影重叠）", 400],
+      ["layerGap", "上下层安装件垂直间距", 400], ["topGap", "顶层安装件距杆顶距离", 150],
+      ["devHeight", "开关设备底部距地高度", 2500], ["fuseGap", "跌落式熔断器与下方设备间距", 700],
+      ["groundClear", "相线最小对地距离", 4500]]
+  };
+  var R = [];
+  ["10kV", "380V", "220V"].forEach(function (vol) {
+    cfg[vol].forEach(function (it) {
+      R.push({ id: vol + "_" + it[0], vol: vol, kind: it[0], name: it[1], op: "ge", val: it[2], unit: "mm", on: true });
+    });
+  });
+  R.push({ id: "all_overlap", vol: "*", kind: "overlap", name: "零件不得相互重叠", op: "eq", val: 0, unit: "", on: true });
+  return R;
+}
+
+/* ---------------- 示例方案 ---------------- */
+var FZ_DEMOS = {
+  z1: { name: "10kV 直线杆（三角排列）", vol: "10kV", H: 12000, parts: [
+    { key: "ins1", x: 0, y: 11750 },
+    { key: "arm2t", x: 0, y: 10750, span: 2000 },
+    { key: "brace", x: 0, y: 10750 },
+    { key: "hoop2", x: 0, y: 10670 },
+    { key: "guy", x: 0, y: 9400 },
+    { key: "plate", x: 0, y: 2600 },
+    { key: "base", x: 0, y: -1950 }
+  ] },
+  sw: { name: "10kV 分支开关杆（熔断器+刀闸+断路器）", vol: "10kV", H: 12000, parts: [
+    { key: "ins1", x: 0, y: 11750 },
+    { key: "arm3p", x: 0, y: 10750, span: 2000 },
+    { key: "fuse", x: 0, y: 9500 },
+    { key: "sw", x: 0, y: 7900 },
+    { key: "arrester", x: 0, y: 6600 },
+    { key: "breaker", x: 0, y: 5300 },
+    { key: "brace", x: 0, y: 5300 },
+    { key: "hoop2", x: 0, y: 5220 },
+    { key: "guy", x: 0, y: 8400 },
+    { key: "plate", x: 0, y: 2600 }
+  ] }
+};
+
+/* ---------------- 几何与校验 ---------------- */
+function fzBury(H) { return 600; }
+
+function fzLayers(parts) {
+  var arr = parts.map(function (p) { return { y: p.y, parts: [p.id] }; }).sort(function (a, b) { return b.y - a.y; });
+  var out = [];
+  arr.forEach(function (it) {
+    var last = out[out.length - 1];
+    if (last && Math.abs(last.y - it.y) <= 20) {
+      for (var i = 0; i < it.parts.length; i++) last.parts.push(it.parts[i]);
+    } else out.push(it);
+  });
+  return out;
+}
+
+function fzAnchorList(st) {
+  var out = [];
+  for (var i = 0; i < st.parts.length; i++) {
+    var p = st.parts[i], L = FZ_LIB[p.key];
+    if (!L || !L.anchors) continue;
+    var as = typeof L.anchors === "function" ? L.anchors(p) : L.anchors;
+    for (var j = 0; j < as.length; j++) {
+      var a = as[j];
+      out.push({
+        pid: p.id,
+        ph: a.ph || (L.hasPhase ? (p.phase || "A") : "A"),
+        x: p.x + a.dx, y: p.y + a.dy,
+        t: a.t || (L.wire ? "w" : "d")
+      });
+    }
+  }
+  return out;
+}
+
+function fzCheck(st) {
+  var out = [], seen = {}, i, j, k;
+  var parts = st.parts;
+  var anc = fzAnchorList(st);
+  var dm = parts.filter(function (p) { return FZ_LIB[p.key] && FZ_LIB[p.key].dim; });
+  var layers = fzLayers(dm);
+  function rect(p) { var b = FZ_LIB[p.key].bbox(p); return { x1: p.x + b.x1, x2: p.x + b.x2, y1: p.y + b.y1, y2: p.y + b.y2 }; }
+  function add(r, key, ids, msg, val) {
+    var kk = r.id + "|" + key;
+    if (seen[kk]) return; seen[kk] = 1;
+    out.push({ rid: r.id, rname: r.name, msg: msg, ids: ids, val: val, need: r.kind === "overlap" ? "" : ((r.op === "le" ? "≤ " : "≥ ") + r.val + " mm") });
+  }
+  function bad(v, r) { return r.op === "le" ? v > r.val : v < r.val; }
+  var rules = st.rules.filter(function (r) { return r.on && (r.vol === st.vol || r.vol === "*"); });
+  rules.forEach(function (r) {
+    if (r.kind === "phaseH") {
+      for (i = 0; i < anc.length; i++) for (j = i + 1; j < anc.length; j++) {
+        var a = anc[i], b = anc[j];
+        if (a.t !== "w" || b.t !== "w") continue;
+        if (a.ph === b.ph) continue;
+        if (Math.abs(a.y - b.y) > 30) continue;
+        var dx = Math.abs(a.x - b.x); if (dx < 1) continue;
+        if (bad(dx, r)) add(r, a.pid + "-" + b.pid + "-" + Math.round(dx), [a.pid, b.pid],
+          a.ph + " 与 " + b.ph + " 水平 " + Math.round(dx) + " mm（Y=" + Math.round((a.y + b.y) / 2) + "）", dx);
+      }
+    } else if (r.kind === "phaseV") {
+      for (i = 0; i < anc.length; i++) for (j = i + 1; j < anc.length; j++) {
+        var a2 = anc[i], b2 = anc[j];
+        if (a2.ph === b2.ph) continue;
+        var dx2 = Math.abs(a2.x - b2.x); if (dx2 > 500) continue;
+        var dy2 = Math.abs(a2.y - b2.y); if (dy2 <= 30) continue;
+        if (bad(dy2, r)) add(r, a2.pid + "-" + b2.pid + "-" + Math.round(dy2), [a2.pid, b2.pid],
+          a2.ph + " 与 " + b2.ph + " 垂直 " + Math.round(dy2) + " mm（水平偏 " + Math.round(dx2) + "）", dy2);
+      }
+    } else if (r.kind === "layerGap") {
+      for (k = 0; k < layers.length - 1; k++) {
+        var up = layers[k], lo = layers[k + 1], gap = up.y - lo.y;
+        if (bad(gap, r)) add(r, up.y + "-" + lo.y, up.parts.concat(lo.parts),
+          "Y=" + up.y + " 与 Y=" + lo.y + " 的层间距 " + Math.round(gap) + " mm", gap);
+      }
+    } else if (r.kind === "topGap") {
+      if (layers.length) {
+        var tg = st.H - layers[0].y;
+        if (bad(tg, r)) add(r, "top", layers[0].parts, "顶层安装件距杆顶 " + Math.round(tg) + " mm", tg);
+      }
+    } else if (r.kind === "devHeight") {
+      parts.forEach(function (p3) {
+        var L3 = FZ_LIB[p3.key]; if (!L3 || !L3.dev) return;
+        var by = p3.y + (L3.bbox ? L3.bbox(p3).y1 : 0);
+        if (bad(by, r)) add(r, "d" + p3.id, [p3.id], L3.name + " 底部距地 " + Math.round(by) + " mm", by);
+      });
+    } else if (r.kind === "fuseGap") {
+      parts.forEach(function (p4) {
+        if (p4.key !== "fuse") return;
+        var best = null;
+        parts.forEach(function (q4) {
+          if (q4.id === p4.id || q4.y >= p4.y) return;
+          var Lq = FZ_LIB[q4.key]; if (!Lq || !(Lq.dev || q4.key === "ring")) return;
+          if (!best || q4.y > best.y) best = q4;
+        });
+        if (!best) return;
+        var Lb = FZ_LIB[best.key];
+        var bottom = p4.y + FZ_LIB.fuse.bbox(p4).y1;
+        var top = best.y + (Lb.bbox ? Lb.bbox(best).y2 : 0);
+        var fg = bottom - top;
+        if (fg < 0) return;
+        if (bad(fg, r)) add(r, "f" + p4.id, [p4.id, best.id], "与下方「" + Lb.name + "」间距 " + Math.round(fg) + " mm", fg);
+      });
+    } else if (r.kind === "groundClear") {
+      var ws = anc.filter(function (a3) { return a3.t === "w"; });
+      if (ws.length) {
+        var low = ws[0];
+        ws.forEach(function (a4) { if (a4.y < low.y) low = a4; });
+        if (bad(low.y, r)) add(r, "low", [low.pid], "最低相线（" + low.ph + "）距地 " + Math.round(low.y) + " mm", low.y);
+      }
+    } else if (r.kind === "overlap") {
+      var sol = parts.filter(function (p5) { return FZ_LIB[p5.key] && FZ_LIB[p5.key].solid; });
+      for (i = 0; i < sol.length; i++) for (j = i + 1; j < sol.length; j++) {
+        var ra = rect(sol[i]), rb = rect(sol[j]);
+        var ox = Math.min(ra.x2, rb.x2) - Math.max(ra.x1, rb.x1);
+        var oy = Math.min(ra.y2, rb.y2) - Math.max(ra.y1, rb.y1);
+        if (ox > 100 && oy > 30) add(r, sol[i].id + "-" + sol[j].id, [sol[i].id, sol[j].id],
+          "「" + FZ_LIB[sol[i].key].name + "」与「" + FZ_LIB[sol[j].key].name + "」重叠 " + Math.round(ox) + "×" + Math.round(oy) + " mm", 0);
+      }
+    }
+  });
+  return out;
+}
+
+/* ---------------- 自由组装界面 ---------------- */
+var _fzKeyFn = null;
+
+function fzThumb(k) {
+  var L = FZ_LIB[k];
+  var p = { x: 0, y: 0, span: L.spanDef || 0, phase: "A" };
+  var b = L.bbox ? L.bbox(p) : { x1: -100, x2: 100, y1: -50, y2: 100 };
+  var x1 = b.x1 * FZ_SX, x2 = b.x2 * FZ_SX, yt = -b.y2 * FZ_SY, yb = -b.y1 * FZ_SY;
+  var w = x2 - x1, h = yb - yt;
+  if (h < 10) { yt -= 5; h += 10; }
+  if (w < 12) { x1 -= 6; w += 12; }
+  var pad = Math.max(w, h) * 0.04;
+  return '<svg viewBox="' + (x1 - pad).toFixed(1) + ' ' + (yt - pad).toFixed(1) + ' ' + (w + 2 * pad).toFixed(1) + ' ' + (h + 2 * pad).toFixed(1) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.draw(p) + '</svg>';
+}
+
+function fzFreeInit(wrap, box) {
+  var st = { vol: "10kV", H: 12000, parts: [], next: 0, sel: null, showDim: true, showWire: true,
+             rules: fzDefaultRules(), bad: [], badBy: {}, badIds: {}, showForm: false };
+
+  wrap.innerHTML =
+    '<div class="fz-left">' +
+      '<div class="fz-q"><input id="fzQ" type="text" placeholder="筛选零件…" spellcheck="false" autocomplete="off"></div>' +
+      '<div class="fz-lib" id="fzLib"></div>' +
+    '</div>' +
+    '<div class="fz-mid">' +
+      '<div class="fz-top">' +
+        '<span class="fz-top-lb">电压</span>' +
+        '<div class="fz-seg" id="fzVol">' +
+          '<button type="button" data-v="10kV" class="on">10kV</button>' +
+          '<button type="button" data-v="380V">380V</button>' +
+          '<button type="button" data-v="220V">220V</button>' +
+        '</div>' +
+        '<span class="fz-top-lb">杆长</span>' +
+        '<select class="fz-sel" id="fzH" title="电杆长度">' +
+          '<option value="10000">10m</option><option value="12000" selected>12m</option>' +
+          '<option value="15000">15m</option><option value="18000">18m</option>' +
+        '</select>' +
+        '<label class="fz-chk" title="显示竖向尺寸链"><input type="checkbox" id="fzDim" checked>标注</label>' +
+        '<label class="fz-chk" title="显示相线挂点"><input type="checkbox" id="fzWire" checked>相线</label>' +
+        '<select class="fz-sel" id="fzDemo" title="载入示例方案">' +
+          '<option value="">载入示例…</option>' +
+          '<option value="z1">10kV 直线杆（三角排列）</option>' +
+          '<option value="sw">10kV 分支开关杆</option>' +
+        '</select>' +
+        '<button type="button" class="fz-btn danger" id="fzClear">清空</button>' +
+        '<span class="fz-stat ok" id="fzStat">✓ 校准通过</span>' +
+      '</div>' +
+      '<div class="fz-stage" id="fzStage"></div>' +
+    '</div>' +
+    '<div class="fz-right" id="fzRight">' +
+      '<div class="fz-sec"><div class="fz-sech">选中零件</div><div id="fzProp"></div></div>' +
+      '<div class="fz-sec"><div class="fz-sech">校准校验 <small id="fzVolTxt">10kV</small></div><div id="fzBads"></div></div>' +
+      '<div class="fz-sec"><div class="fz-sech">校准规则 <small>阈值可改，改后立即重算</small></div><div id="fzRules"></div><div id="fzRForm"></div></div>' +
+    '</div>';
+
+  var el = {
+    lib: wrap.querySelector("#fzLib"), q: wrap.querySelector("#fzQ"), stage: wrap.querySelector("#fzStage"),
+    vol: wrap.querySelector("#fzVol"), H: wrap.querySelector("#fzH"), dim: wrap.querySelector("#fzDim"),
+    wire: wrap.querySelector("#fzWire"), demo: wrap.querySelector("#fzDemo"), clear: wrap.querySelector("#fzClear"),
+    stat: wrap.querySelector("#fzStat"), prop: wrap.querySelector("#fzProp"), bads: wrap.querySelector("#fzBads"),
+    rules: wrap.querySelector("#fzRules"), rform: wrap.querySelector("#fzRForm"), volTxt: wrap.querySelector("#fzVolTxt"),
+    right: wrap.querySelector("#fzRight")
+  };
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function numOr(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
+  function byId(id) { for (var i = 0; i < st.parts.length; i++) if (st.parts[i].id === id) return st.parts[i]; return null; }
+  function ruleById(id) { for (var i = 0; i < st.rules.length; i++) if (st.rules[i].id === id) return st.rules[i]; return null; }
+
+  /* ---- 左侧零件库 ---- */
+  function renderLib() {
+    var kw = String(el.q.value || "").trim().toLowerCase();
+    var h = [];
+    FZ_CATS.forEach(function (cat) {
+      var keys = Object.keys(FZ_LIB).filter(function (k) { return FZ_LIB[k].cat === cat; });
+      var shown = 0;
+      var part = [];
+      keys.forEach(function (k) {
+        var nm = FZ_LIB[k].name;
+        if (kw && nm.toLowerCase().indexOf(kw) < 0) return;
+        shown++;
+        part.push('<div class="fz-item" draggable="true" data-key="' + k + '" title="单击添加到画布，或拖到画布上指定位置">' +
+          fzThumb(k) + '<span>' + esc(nm) + '</span></div>');
+      });
+      if (!shown) return;
+      h.push('<div class="fz-cat">' + cat + '</div>' + part.join(""));
+    });
+    if (!h.length) h.push('<div class="fz-empty-pick">没有匹配的零件</div>');
+    el.lib.innerHTML = h.join("");
+  }
+
+  /* ---- 添加 / 选中 / 删除 / 复制 ---- */
+  function defY() {
+    if (st.sel != null) { var s = byId(st.sel); if (s) return clamp(s.y - 800, 0, st.H); }
+    return Math.max(1000, st.H - 1400);
+  }
+  function addPart(key, x, y) {
+    var L = FZ_LIB[key]; if (!L) return;
+    var p = { id: ++st.next, key: key, x: 0, y: 0, phase: "A", span: L.spanDef || 0 };
+    p.y = (y == null) ? clamp(defY(), 0, st.H) : clamp(Math.round(y / 10) * 10, 0, st.H);
+    p.x = (x == null) ? 0 : clamp(Math.round(x / 10) * 10, -2000, 2000);
+    if (Math.abs(p.x) <= 60) p.x = 0;
+    st.parts.push(p);
+    st.sel = p.id;
+    updateAll(true);
+  }
+  function select(id) {
+    if (st.sel === id) return;
+    st.sel = id;
+    drawStage();
+    renderProp();
+  }
+  function delSel() {
+    if (st.sel == null) return;
+    var id = st.sel;
+    st.parts = st.parts.filter(function (p) { return p.id !== id; });
+    st.sel = null;
+    updateAll(true);
+  }
+  function dupSel() {
+    var p = byId(st.sel); if (!p) return;
+    var q = { id: ++st.next, key: p.key, x: p.x, y: clamp(p.y - 500, 0, st.H), phase: p.phase, span: p.span };
+    st.parts.push(q); st.sel = q.id;
+    updateAll(true);
+  }
+
+  /* ---- 示例 / 清空 ---- */
+  function syncTop() {
+    var bs = el.vol.querySelectorAll("button");
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-v") === st.vol);
+    el.H.value = String(st.H);
+    el.volTxt.textContent = st.vol + " · 启用规则 " + st.rules.filter(function (r) { return r.on && (r.vol === st.vol || r.vol === "*"); }).length + " 条";
+  }
+  function loadDemo(name) {
+    var d = FZ_DEMOS[name]; if (!d) return;
+    st.vol = d.vol; st.H = d.H; st.parts = []; st.next = 0; st.sel = null;
+    d.parts.forEach(function (it) {
+      var L = FZ_LIB[it.key]; if (!L) return;
+      st.parts.push({ id: ++st.next, key: it.key, x: it.x || 0, y: it.y, phase: it.phase || "A", span: it.span || L.spanDef || 0 });
+    });
+    syncTop();
+    renderRules();
+    updateAll(true);
+  }
+
+  /* ---- 校验 + 状态/列表/规则行同步 ---- */
+  function applyCheck() {
+    st.bad = fzCheck(st);
+    st.badBy = {}; st.badIds = {};
+    st.bad.forEach(function (b) {
+      st.badBy[b.rid] = (st.badBy[b.rid] || 0) + 1;
+      for (var i = 0; i < b.ids.length; i++) st.badIds[b.ids[i]] = 1;
+    });
+    if (st.bad.length) {
+      el.stat.className = "fz-stat bad";
+      el.stat.textContent = "✗ " + st.bad.length + " 项不合规";
+    } else {
+      el.stat.className = "fz-stat ok";
+      el.stat.textContent = "✓ 校准通过";
+    }
+    var bh = [];
+    if (!st.bad.length) bh.push('<div class="fz-okitem">✓ 当前摆放符合全部启用的校准规则</div>');
+    else st.bad.forEach(function (b, idx) {
+      bh.push('<div class="fz-baditem" data-k="' + idx + '"><span>⚠</span><span><b>' + esc(b.rname) + '</b>：' + esc(b.msg) +
+        (b.need ? '，要求 ' + esc(b.need) : '') + '</span></div>');
+    });
+    el.bads.innerHTML = bh.join("");
+    var rows = el.rules.querySelectorAll(".fz-rule");
+    for (var i = 0; i < rows.length; i++) {
+      var rid = rows[i].getAttribute("data-rid"), c = st.badBy[rid] || 0, lb = rows[i].querySelector(".fz-rbad");
+      rows[i].classList.toggle("hasbad", c > 0);
+      if (lb) { lb.textContent = c ? "⚠ " + c : ""; lb.style.display = c ? "" : "none"; }
+    }
+  }
+
+  /* ---- 右侧：属性面板 ---- */
+  function renderProp() {
+    var p = st.sel != null ? byId(st.sel) : null;
+    if (!p) {
+      el.prop.innerHTML = '<div class="fz-hint">在画布上单击零件，可在这里改安装高度与水平偏移；' +
+        '也可从左侧单击或拖入零件，拖动画布上的零件自由移动。<br>方向键微调 10mm，按住 Shift 为 100mm；Delete 删除。</div>';
+      return;
+    }
+    var L = FZ_LIB[p.key];
+    var h = '<div class="fz-pname">' + esc(L.name) + '<span class="fz-tag">' + esc(L.cat) + '</span></div>' +
+      '<div class="fz-prop">' +
+        '<label for="fzPy">安装高度 Y</label><input id="fzPy" type="number" step="10" value="' + p.y + '" title="距地面高度（mm）">' +
+        '<label for="fzPx">水平偏移 X</label><input id="fzPx" type="number" step="10" value="' + p.x + '" title="距杆中心（mm），右为正">' +
+        (L.hasPhase ? '<label for="fzPph">相别</label><select id="fzPph">' +
+          '<option value="A"' + (p.phase === "A" ? " selected" : "") + '>A 相（黄）</option>' +
+          '<option value="B"' + (p.phase === "B" ? " selected" : "") + '>B 相（绿）</option>' +
+          '<option value="C"' + (p.phase === "C" ? " selected" : "") + '>C 相（红）</option></select>' : '') +
+        (L.spanEdit ? '<label for="fzPspan">横担长度</label><input id="fzPspan" type="number" step="100" value="' + p.span + '" title="mm">' : '') +
+      '</div>' +
+      '<div class="fz-prop-btns"><button type="button" class="fz-btn" id="fzDup">复制</button><button type="button" class="fz-btn danger" id="fzDel">删除</button></div>' +
+      '<div class="fz-hint" style="margin-top:6px">Y / X 单位 mm；拖动图上零件可连续调整。</div>';
+    el.prop.innerHTML = h;
+  }
+
+  /* ---- 右侧：规则列表 + 自定义规则表单 ---- */
+  function renderRules() {
+    var h = [];
+    st.rules.forEach(function (r) {
+      if (r.vol !== st.vol && r.vol !== "*") return;
+      var c = st.badBy[r.id] || 0;
+      h.push('<div class="fz-rule' + (r.on ? "" : " off") + (c ? " hasbad" : "") + '" data-rid="' + r.id + '">' +
+        '<input type="checkbox" data-act="ron"' + (r.on ? " checked" : "") + ' title="启用 / 停用">' +
+        '<span class="fz-rn" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
+        (r.kind === "overlap"
+          ? '<span class="fz-ru">自动</span>'
+          : '<span class="fz-rop">' + (r.op === "le" ? "≤" : "≥") + '</span>' +
+            '<input class="fz-rv" type="number" step="10" data-act="rval" value="' + r.val + '" title="阈值（mm）">' +
+            '<span class="fz-ru">mm</span>') +
+        '<span class="fz-rbad" style="' + (c ? "" : "display:none") + '">' + (c ? "⚠ " + c : "") + '</span>' +
+      '</div>');
+    });
+    el.rules.innerHTML = h.join("");
+    renderRuleForm();
+  }
+  function renderRuleForm() {
+    if (!st.showForm) {
+      el.rform.innerHTML = '<button type="button" class="fz-btn" id="fzAddBtn" style="margin-top:6px">＋ 自定义规则</button>';
+      return;
+    }
+    var opts = Object.keys(FZ_KINDS).map(function (k) { return '<option value="' + k + '">' + FZ_KINDS[k] + '</option>'; }).join("");
+    el.rform.innerHTML = '<div class="fz-rform">' +
+      '<input id="fzfName" type="text" placeholder="规则名称（留空用类型名）" maxlength="30">' +
+      '<select id="fzfKind">' + opts + '</select>' +
+      '<div class="fz-rform-row">' +
+        '<span class="fz-rop">关系</span>' +
+        '<select id="fzfOp"><option value="ge">≥ 不小于</option><option value="le">≤ 不大于</option></select>' +
+      '</div>' +
+      '<div class="fz-rform-row">' +
+        '<span class="fz-rop">阈值</span>' +
+        '<input id="fzfVal" type="number" step="10" value="500">' +
+        '<span class="fz-ru">mm</span>' +
+      '</div>' +
+      '<div class="fz-rform-row">' +
+        '<button type="button" class="fz-btn" id="fzAddOk">添加</button>' +
+        '<button type="button" class="fz-btn" id="fzAddCancel">取消</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---- 画布 ---- */
+  function fzSvgOf() {
+    var H = st.H, bury = fzBury(H);
+    var hpx = Math.round((H + FZ_TOP + bury) * FZ_SY);
+    var gy = (H + FZ_TOP) * FZ_SY;
+    var topY = FZ_TOP * FZ_SY;
+    var s = [];
+    function px(x) { return FZ_CX + x * FZ_SX; }
+    function py(y) { return (H + FZ_TOP - y) * FZ_SY; }
+    s.push('<svg width="' + FZ_W + '" height="' + hpx + '" viewBox="0 0 ' + FZ_W + ' ' + hpx + '" xmlns="http://www.w3.org/2000/svg">');
+    s.push('<defs><linearGradient id="fzPoleG" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#8b98a6"/><stop offset=".45" stop-color="#e4eaf0"/><stop offset="1" stop-color="#7d8b99"/></linearGradient></defs>');
+    /* 地面以下 + 地面线 */
+    s.push('<rect x="0" y="' + gy.toFixed(1) + '" width="' + FZ_W + '" height="' + (hpx - gy).toFixed(1) + '" fill="#b9a98a" opacity=".10"/>');
+    s.push('<line x1="8" y1="' + gy.toFixed(1) + '" x2="' + (FZ_W - 8) + '" y2="' + gy.toFixed(1) + '" stroke="#93a5b8" stroke-width="1.5"/>');
+    var hat = [];
+    for (var hx = 14; hx < FZ_W - 14; hx += 9) hat.push('M' + hx + ' ' + (gy + 0.5).toFixed(1) + ' l-4 4');
+    s.push('<path d="' + hat.join("") + '" stroke="#b3c2d1" stroke-width=".8" fill="none"/>');
+    /* 电杆 */
+    s.push('<path d="M' + (FZ_CX - 5) + ' ' + topY.toFixed(1) + ' L' + (FZ_CX + 5) + ' ' + topY.toFixed(1) + ' L' + (FZ_CX + 8) + ' ' + py(-bury).toFixed(1) + ' L' + (FZ_CX - 8) + ' ' + py(-bury).toFixed(1) + ' Z" fill="url(#fzPoleG)" stroke="#66737f" stroke-width="1"/>');
+    s.push('<ellipse cx="' + FZ_CX + '" cy="' + topY.toFixed(1) + '" rx="5" ry="1.7" fill="#eef1f5" stroke="#66737f" stroke-width=".8"/>');
+    /* 杆顶 / 地面 标注 */
+    s.push('<line x1="' + (FZ_CX + 7) + '" y1="' + topY.toFixed(1) + '" x2="' + (FZ_W - 20) + '" y2="' + topY.toFixed(1) + '" stroke="#a9b8c8" stroke-width=".7" stroke-dasharray="3 3"/>');
+    s.push('<text x="' + (FZ_W - 10) + '" y="' + (topY + 3).toFixed(1) + '" text-anchor="end" class="fz-t3">杆顶 ' + (H / 1000).toFixed(2) + 'm</text>');
+    s.push('<text x="' + (FZ_W - 10) + '" y="' + (gy - 4).toFixed(1) + '" text-anchor="end" class="fz-t3">地面 ±0.00</text>');
+
+    /* 零件（按高度从上往下画） */
+    var ps = st.parts.slice().sort(function (a, b) { return b.y - a.y || (a.x - b.x); });
+    ps.forEach(function (p) {
+      var L = FZ_LIB[p.key]; if (!L) return;
+      var b = L.bbox ? L.bbox(p) : { x1: -100, x2: 100, y1: -50, y2: 100 };
+      var gx = px(p.x), gyy = py(p.y);
+      var bw = Math.max(14, (b.x2 - b.x1) * FZ_SX + 4), bh2 = Math.max(14, (b.y2 - b.y1) * FZ_SY + 4);
+      var cls = "fz-part" + (st.sel === p.id ? " fz-sel" : "") + (st.badIds[p.id] ? " fz-bad" : "");
+      s.push('<g class="' + cls + '" data-id="' + p.id + '" transform="translate(' + gx.toFixed(1) + ',' + gyy.toFixed(1) + ')">');
+      s.push('<rect class="fz-hit" x="' + (((b.x1 + b.x2) / 2) * FZ_SX - bw / 2).toFixed(1) + '" y="' + (-((b.y1 + b.y2) / 2) * FZ_SY - bh2 / 2).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh2.toFixed(1) + '" fill="transparent"/>');
+      s.push('<g class="fz-body">' + L.draw(p) + '</g>');
+      if (st.sel === p.id) {
+        s.push('<rect class="fz-selbox" x="' + (b.x1 * FZ_SX - 3).toFixed(1) + '" y="' + (-b.y2 * FZ_SY - 3).toFixed(1) + '" width="' + ((b.x2 - b.x1) * FZ_SX + 6).toFixed(1) + '" height="' + ((b.y2 - b.y1) * FZ_SY + 6).toFixed(1) + '" rx="2"/>');
+      }
+      s.push('</g>');
+    });
+
+    /* 相线挂点 */
+    if (st.showWire) {
+      fzAnchorList(st).forEach(function (a) {
+        var cx = px(a.x), cy = py(a.y), col = FZ_PH_COL[a.ph] || "#666";
+        s.push('<g class="fz-anc">' +
+          '<line x1="' + (cx - 10).toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + (cx + 10).toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="' + col + '" stroke-width="1.2" opacity=".5"/>' +
+          '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="2.6" fill="' + col + '" stroke="#fff" stroke-width=".9"/>' +
+          '<text x="' + (cx + 4).toFixed(1) + '" y="' + (cy - 3.5).toFixed(1) + '" class="fz-phase" fill="' + col + '">' + a.ph + '</text></g>');
+      });
+    }
+
+    /* 选中零件：距地高度 + 与上下最近安装层的距离 */
+    if (st.sel != null) {
+      var sp = null;
+      for (var si = 0; si < st.parts.length; si++) if (st.parts[si].id === st.sel) { sp = st.parts[si]; break; }
+      if (sp) {
+        var sl = FZ_LIB[sp.key], sb = sl.bbox ? sl.bbox(sp) : { x1: -100, x2: 100, y1: -50, y2: 100 };
+        var stx = px(sp.x + sb.x2) + 8, sanc = "start";
+        if (stx + 96 > FZ_W) { stx = px(sp.x + sb.x1) - 8; sanc = "end"; }
+        if (stx < 96) { stx = px(sp.x + sb.x2) + 8; sanc = "start"; }
+        var sy = py(sp.y), sup = null, sdn = null;
+        for (var qi = 0; qi < st.parts.length; qi++) {
+          var q = st.parts[qi]; if (q.id === sp.id || !FZ_LIB[q.key] || !FZ_LIB[q.key].dim) continue;
+          if (q.y > sp.y + 1 && (sup === null || q.y < sup)) sup = q.y;
+          if (q.y < sp.y - 1 && (sdn === null || q.y > sdn)) sdn = q.y;
+        }
+        var gup = sup === null ? (H - sp.y) : (sup - sp.y);
+        var gdn = sdn === null ? sp.y : (sp.y - sdn);
+        var t1 = "Y=" + Math.round(sp.y);
+        var t2 = (sup === null ? "距杆顶 " : "上距 ") + Math.round(gup) + " · " + (sdn === null ? "距地 " : "下距 ") + Math.round(gdn);
+        s.push('<g class="fz-seltag" pointer-events="none">' +
+          '<text x="' + stx.toFixed(1) + '" y="' + (sy - 4).toFixed(1) + '" text-anchor="' + sanc + '" class="fz-st1">' + t1 + '</text>' +
+          '<text x="' + stx.toFixed(1) + '" y="' + (sy + 7).toFixed(1) + '" text-anchor="' + sanc + '" class="fz-st2">' + t2 + '</text></g>');
+      }
+    }
+
+    /* 竖向尺寸链（左侧） */
+    if (st.showDim) {
+      var dm = st.parts.filter(function (p) { return FZ_LIB[p.key] && FZ_LIB[p.key].dim; });
+      var layers = fzLayers(dm);
+      if (layers.length) {
+        var chainX = 100;
+        var pts = [{ y: H }];
+        layers.forEach(function (l) { pts.push({ y: l.y }); });
+        pts.push({ y: 0 });
+        var lastTy = -999, lastLy = -999;
+        layers.forEach(function (l) {
+          var yy = py(l.y);
+          if (yy - lastLy < 9) return;
+          lastLy = yy;
+          s.push('<text x="' + (chainX - 9) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" class="fz-t3">' + (l.y / 1000).toFixed(2) + 'm</text>');
+        });
+        for (var ii = 0; ii < pts.length - 1; ii++) {
+          var y1 = py(pts[ii].y), y2 = py(pts[ii + 1].y), diff = Math.round(pts[ii].y - pts[ii + 1].y);
+          if (diff <= 0) continue;
+          s.push('<line x1="' + chainX + '" y1="' + y1.toFixed(1) + '" x2="' + chainX + '" y2="' + y2.toFixed(1) + '" stroke="#8b9aab" stroke-width=".9"/>');
+          s.push('<line x1="' + (chainX - 3) + '" y1="' + y1.toFixed(1) + '" x2="' + (chainX + 8) + '" y2="' + y1.toFixed(1) + '" stroke="#8b9aab" stroke-width=".9"/>');
+          var mid = (y1 + y2) / 2, ty = Math.max(mid + 3, lastTy + 10);
+          if (ty > y2 + 4) ty = y2 + 4;
+          s.push('<text x="' + (chainX + 5) + '" y="' + ty.toFixed(1) + '" class="fz-t">' + diff + '</text>');
+          lastTy = ty;
+        }
+        var gyL = py(0);
+        s.push('<line x1="' + (chainX - 3) + '" y1="' + gyL.toFixed(1) + '" x2="' + (chainX + 8) + '" y2="' + gyL.toFixed(1) + '" stroke="#8b9aab" stroke-width=".9"/>');
+      }
+    }
+    s.push('</svg>');
+    return s.join("");
+  }
+  function drawStage() { el.stage.innerHTML = fzSvgOf(); }
+
+  var raf = 0;
+  function scheduleStage() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () { raf = 0; applyCheck(); drawStage(); });
+  }
+  function updateAll(rebuildProp) {
+    applyCheck();
+    drawStage();
+    if (rebuildProp) renderProp();
+  }
+
+  /* ---- 拖动 ---- */
+  function startDrag(ev, id) {
+    var p = byId(id); if (!p) return;
+    var svgEl = el.stage.querySelector("svg");
+    var k = svgEl ? (svgEl.getBoundingClientRect().width / FZ_W) : 1;
+    if (!k || !isFinite(k)) k = 1;
+    var sx = ev.clientX, sy = ev.clientY, ox = p.x, oy = p.y, moved = false;
+    function mv(e2) {
+      var nx = ox + (e2.clientX - sx) / k / FZ_SX;
+      var ny = oy - (e2.clientY - sy) / k / FZ_SY;
+      nx = Math.round(nx / 10) * 10; ny = Math.round(ny / 10) * 10;
+      if (Math.abs(nx) <= 60) nx = 0;
+      nx = clamp(nx, -2000, 2000); ny = clamp(ny, 0, st.H);
+      if (nx !== p.x || ny !== p.y) {
+        p.x = nx; p.y = ny; moved = true;
+        scheduleStage();
+      }
+    }
+    function up() {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (moved) { applyCheck(); drawStage(); renderProp(); }
+    }
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+
+  /* ---- 事件：左侧零件库 ---- */
+  el.lib.addEventListener("click", function (ev) {
+    var it = ev.target && ev.target.closest ? ev.target.closest(".fz-item") : null;
+    if (!it) return;
+    addPart(it.getAttribute("data-key"));
+  });
+  el.lib.addEventListener("dragstart", function (ev) {
+    var it = ev.target && ev.target.closest ? ev.target.closest(".fz-item") : null;
+    if (!it) return;
+    try { ev.dataTransfer.setData("text/plain", "fz:" + it.getAttribute("data-key")); ev.dataTransfer.effectAllowed = "copy"; } catch (e) {}
+  });
+  el.q.addEventListener("input", renderLib);
+
+  /* ---- 事件：画布 ---- */
+  el.stage.addEventListener("pointerdown", function (ev) {
+    if (ev.button != null && ev.button !== 0) return;
+    var g = ev.target && ev.target.closest ? ev.target.closest(".fz-part") : null;
+    if (g) {
+      var id = Number(g.getAttribute("data-id"));
+      if (st.sel !== id) select(id);
+      startDrag(ev, id);
+      ev.preventDefault();
+    } else if (st.sel != null) {
+      select(null);
+    }
+  });
+  el.stage.addEventListener("dragover", function (ev) { ev.preventDefault(); try { ev.dataTransfer.dropEffect = "copy"; } catch (e) {} });
+  el.stage.addEventListener("drop", function (ev) {
+    ev.preventDefault();
+    var d = ""; try { d = ev.dataTransfer.getData("text/plain"); } catch (e) {}
+    if (d.indexOf("fz:") !== 0) return;
+    var key = d.slice(3); if (!FZ_LIB[key]) return;
+    var svgEl = el.stage.querySelector("svg"); if (!svgEl) return;
+    var sr = svgEl.getBoundingClientRect();
+    var k = (sr.width / FZ_W) || 1;
+    var wx = ((ev.clientX - sr.left) / k - FZ_CX) / FZ_SX;
+    var wy = st.H + FZ_TOP - ((ev.clientY - sr.top) / k) / FZ_SY;
+    addPart(key, wx, wy);
+  });
+
+  /* ---- 事件：顶部工具栏 ---- */
+  el.vol.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (!b) return;
+    var v = b.getAttribute("data-v"); if (!v || v === st.vol) return;
+    st.vol = v;
+    syncTop();
+    renderRules();
+    applyCheck();
+    drawStage();
+  });
+  el.H.addEventListener("change", function () {
+    st.H = Number(el.H.value) || 12000;
+    st.parts.forEach(function (p) { if (p.y > st.H) p.y = st.H; });
+    applyCheck(); drawStage(); renderProp();
+  });
+  el.dim.addEventListener("change", function () { st.showDim = el.dim.checked; drawStage(); });
+  el.wire.addEventListener("change", function () { st.showWire = el.wire.checked; drawStage(); });
+  el.demo.addEventListener("change", function () { var v = el.demo.value; el.demo.value = ""; if (v) loadDemo(v); });
+  el.clear.addEventListener("click", function () { st.parts = []; st.sel = null; updateAll(true); });
+
+  /* ---- 事件：右侧属性 / 违规列表 / 规则 ---- */
+  el.right.addEventListener("input", function (ev) {
+    var t = ev.target; if (!t || !t.id) return;
+    var p = st.sel != null ? byId(st.sel) : null; if (!p) return;
+    if (t.id === "fzPy") { p.y = clamp(numOr(t.value, p.y), 0, st.H); applyCheck(); drawStage(); }
+    else if (t.id === "fzPx") { p.x = clamp(numOr(t.value, p.x), -2000, 2000); applyCheck(); drawStage(); }
+    else if (t.id === "fzPspan") { p.span = clamp(numOr(t.value, p.span), 800, 6000); applyCheck(); drawStage(); }
+  });
+  el.right.addEventListener("change", function (ev) {
+    var t = ev.target; if (!t || !t.id) return;
+    var p = st.sel != null ? byId(st.sel) : null; if (!p) return;
+    if (t.id === "fzPph") { p.phase = t.value; applyCheck(); drawStage(); }
+  });
+  el.right.addEventListener("click", function (ev) {
+    var t = ev.target; if (!t) return;
+    if (t.id === "fzDel") { delSel(); return; }
+    if (t.id === "fzDup") { dupSel(); return; }
+    var bi = t.closest ? t.closest(".fz-baditem") : null;
+    if (bi) {
+      var k = Number(bi.getAttribute("data-k"));
+      var b = st.bad[k];
+      if (b && b.ids.length) select(b.ids[0]);
+      return;
+    }
+    if (t.id === "fzAddBtn") { st.showForm = true; renderRuleForm(); return; }
+    if (t.id === "fzAddCancel") { st.showForm = false; renderRuleForm(); return; }
+    if (t.id === "fzAddOk") {
+      var kind = el.rform.querySelector("#fzfKind").value;
+      var nm = String(el.rform.querySelector("#fzfName").value || "").trim();
+      var op = el.rform.querySelector("#fzfOp").value === "le" ? "le" : "ge";
+      var val = numOr(el.rform.querySelector("#fzfVal").value, 0);
+      if (val < 0) val = 0;
+      st.rules.push({ id: "c" + Date.now() + "_" + Math.floor(Math.random() * 1000), vol: st.vol, kind: kind,
+        name: nm || FZ_KINDS[kind], op: op, val: Math.round(val), unit: "mm", on: true, custom: true });
+      st.showForm = false;
+      syncTop();
+      renderRules();
+      applyCheck();
+      drawStage();
+    }
+  });
+  el.rules.addEventListener("change", function (ev) {
+    var t = ev.target, row = t && t.closest ? t.closest(".fz-rule") : null;
+    if (!row) return;
+    var r = ruleById(row.getAttribute("data-rid")); if (!r) return;
+    var act = t.getAttribute("data-act");
+    if (act === "ron") {
+      r.on = !!t.checked;
+      row.classList.toggle("off", !r.on);
+      syncTop(); applyCheck(); drawStage();
+    } else if (act === "rval") {
+      var v = Number(t.value); if (!isFinite(v) || v < 0) v = 0;
+      r.val = Math.round(v);
+      applyCheck(); drawStage();
+    }
+  });
+
+  /* ---- 键盘：方向键微调 / Delete 删除 ---- */
+  if (_fzKeyFn) { try { document.removeEventListener("keydown", _fzKeyFn, true); } catch (e) {} }
+  _fzKeyFn = function (ev) {
+    if (!document.body.contains(wrap) || wrap.style.display === "none") return;
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA")) return;
+    if (st.sel == null) return;
+    var p = byId(st.sel); if (!p) return;
+    var step = ev.shiftKey ? 100 : 10;
+    if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); delSel(); return; }
+    var k = ev.key;
+    if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight") {
+      ev.preventDefault();
+      if (k === "ArrowUp") p.y = clamp(p.y + step, 0, st.H);
+      else if (k === "ArrowDown") p.y = clamp(p.y - step, 0, st.H);
+      else if (k === "ArrowLeft") p.x = clamp(p.x - step, -2000, 2000);
+      else if (k === "ArrowRight") p.x = clamp(p.x + step, -2000, 2000);
+      applyCheck(); drawStage();
+      var pyEl = el.prop.querySelector("#fzPy"), pxEl = el.prop.querySelector("#fzPx");
+      if (pyEl) pyEl.value = p.y;
+      if (pxEl) pxEl.value = p.x;
+    }
+  };
+  document.addEventListener("keydown", _fzKeyFn, true);
+
+  /* ---- 首次渲染 ---- */
+  renderLib();
+  syncTop();
+  applyCheck();
+  renderRules();
+  drawStage();
+  renderProp();
+
+  /* 供测试访问 */
+  wrap.__fz = st;
+  wrap.__fzAdd = addPart;
+  wrap.__fzDemo = loadDemo;
+  return st;
+}
+
+/* 弹窗顶部页签：杆型示意图 <-> 自由组装 · 校验 */
+function asmPagesInit(box) {
+  var viewBody = box.querySelector("#asmViewBody");
+  var freeWrap = box.querySelector("#asmFreeWrap");
+  var foot = box.querySelector("#asmFoot");
+  var sub = box.querySelector("#asmSub");
+  var title = box.querySelector("#asmTitle");
+  var pages = box.querySelectorAll(".asm-page");
+  var footView = foot ? foot.innerHTML : "";
+  var footFree = "从左侧单击或拖入零件到画布（铁附件、金具、柱上开关设备等）。拖动图上零件或用右侧数字自定义安装位置；" +
+    "左侧尺寸链自动标出每个安装层的高度与上下间距。校准规则按当前电压启用，违规零件与规则会红色提示；规则阈值可改，改后立即重算。";
+  var inited = false;
+  function go(p) {
+    var isFree = p === "free";
+    for (var i = 0; i < pages.length; i++) pages[i].classList.toggle("on", pages[i].getAttribute("data-page") === p);
+    box.classList.toggle("asm-wide", isFree);
+    if (viewBody) viewBody.style.display = isFree ? "none" : "";
+    if (freeWrap) freeWrap.style.display = isFree ? "" : "none";
+    if (sub) sub.style.display = isFree ? "none" : "";
+    if (title) title.textContent = isFree ? "电杆自由组装 · 校准校验" : "电杆组装示意图";
+    if (foot) foot.innerHTML = isFree ? footFree : footView;
+    if (isFree && !inited) { inited = true; fzFreeInit(freeWrap, box); }
+  }
+  for (var k = 0; k < pages.length; k++) {
+    pages[k].onclick = (function (btn) { return function () { go(btn.getAttribute("data-page")); }; })(pages[k]);
+  }
+  box._fzGo = go;
 }
 
 </script>
