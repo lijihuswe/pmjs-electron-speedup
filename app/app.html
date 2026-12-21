@@ -17193,6 +17193,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
    坐标：X = 距杆中心水平偏移（mm，右为正）；Y = 距地面安装高度（mm，向上为正）。
    显示比例：X 0.12 px/mm、Y 0.045 px/mm（纵向压缩示意，标注一律真实 mm）。 */
 var FZ_SX = 0.12, FZ_SY = 0.045, FZ_W = 780, FZ_CX = 390, FZ_TOP = 800;
+var FZ_ARM_VIS = 0.44;  /* 角钢横担视觉系数：按图纸 2000mm/12000mm≈1/6 缩放，避免横担画得过长 */
 var FZ_PH_COL = { A: "#D9A400", B: "#2E9E44", C: "#D92D20", N: "#1B6CC4" };
 var FZ_CATS = ["横担 · 支架", "抱箍 · 铁附件", "绝缘子 · 金具", "开关 · 设备", "拉线 · 标识"];
 var FZ_KINDS = {
@@ -17217,7 +17218,7 @@ var FZ_LIB = (function () {
     return s;
   }
   function armPx(span) {
-    var L = Math.max(20, span * FZ_SX / 2);
+    var L = Math.max(20, span * FZ_SX * FZ_ARM_VIS / 2);
     return '<rect x="' + (-L).toFixed(1) + '" y="-3" width="' + (2 * L).toFixed(1) + '" height="6" rx="1.4" fill="#5a6e82" stroke="#2e4052" stroke-width="1"/>' +
       '<circle cx="' + (-L + 6).toFixed(1) + '" cy="0" r="1.7" fill="#cfdbe7"/><circle cx="' + (L - 6).toFixed(1) + '" cy="0" r="1.7" fill="#cfdbe7"/>';
   }
@@ -17238,18 +17239,18 @@ var FZ_LIB = (function () {
   /* —— 横担 · 支架 —— */
   L.arm = {
     name: "角钢横担", cat: FZ_CATS[0], dim: true, solid: true, spanDef: 2000, spanEdit: true,
-    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 30); },
+    bbox: function (p) { return bx(-p.span * FZ_ARM_VIS / 2, p.span * FZ_ARM_VIS / 2, -30, 30); },
     draw: function (p) { return armPx(p.span); }
   };
   L.arm3p = {
     name: "横担+3绝缘子（平行）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true,
-    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 345); },
+    bbox: function (p) { return bx(-p.span * FZ_ARM_VIS / 2, p.span * FZ_ARM_VIS / 2, -30, 345); },
     anchors: function () { return [{ dx: -350, dy: 345, ph: "A" }, { dx: 0, dy: 345, ph: "B" }, { dx: 350, dy: 345, ph: "C" }]; },
     draw: function (p) { return armPx(p.span) + insPx(-350 * FZ_SX, -3, 11) + insPx(0, -3, 11) + insPx(350 * FZ_SX, -3, 11); }
   };
   L.arm2t = {
     name: "横担+2绝缘子（三角下相）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true,
-    bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 345); },
+    bbox: function (p) { return bx(-p.span * FZ_ARM_VIS / 2, p.span * FZ_ARM_VIS / 2, -30, 345); },
     anchors: function () { return [{ dx: -350, dy: 345, ph: "A" }, { dx: 350, dy: 345, ph: "C" }]; },
     draw: function (p) { return armPx(p.span) + insPx(-350 * FZ_SX, -3, 11) + insPx(350 * FZ_SX, -3, 11); }
   };
@@ -17422,18 +17423,68 @@ var FZ_LIB = (function () {
       return s;
     }
   };
+  /* 隔离刀闸：单相图元（原点=底座中心，刀刃朝上，y 负为上）。
+     mount: upright 正装(水平横担上,刀刃朝上) / invert 倒装(横担下倒挂,刀刃朝下) / slant 斜装(斜横担约40°,刀刃朝上) */
+  function swUnit(cx, open) {
+    var s = '';
+    /* 底座（金具 + 两支瓷瓶） */
+    s += '<rect x="' + (cx - 8) + '" y="-2.2" width="16" height="4.4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".7"/>';
+    s += '<rect x="' + (cx - 6) + '" y="-11" width="3.2" height="9" rx="1.3" fill="#efe6d4" stroke="#8d7858" stroke-width=".7"/>' +
+         '<path d="M' + (cx - 6) + ' -9h3.2M' + (cx - 6) + ' -6.5h3.2" stroke="#8d7858" stroke-width=".6"/>';
+    s += '<rect x="' + (cx + 3) + '" y="-11" width="3.2" height="9" rx="1.3" fill="#efe6d4" stroke="#8d7858" stroke-width=".7"/>' +
+         '<path d="M' + (cx + 3) + ' -9h3.2M' + (cx + 3) + ' -6.5h3.2" stroke="#8d7858" stroke-width=".6"/>';
+    /* 静触头（右侧，钳口） */
+    s += '<path d="M' + (cx + 4.6) + ' -11 l3 -3 l-3 -2.4" fill="none" stroke="#54687c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    /* 闸刀（左侧转轴，绕轴开合；open: 张开角） */
+    var tipY = open ? -24 : -15.5, tipX = cx + (open ? 9 : 12);
+    s += '<line x1="' + (cx - 4.4) + '" y1="-10.5" x2="' + tipX.toFixed(1) + '" y2="' + tipY + '" stroke="#8794a2" stroke-width="3.4" stroke-linecap="round"/>' +
+         '<line x1="' + (cx - 4.4) + '" y1="-10.5" x2="' + tipX.toFixed(1) + '" y2="' + tipY + '" stroke="#cfdbe7" stroke-width="1.6" stroke-linecap="round"/>';
+    s += '<circle cx="' + (cx - 4.4) + '" cy="-10.5" r="1.7" fill="#54687c"/>' +
+         '<circle cx="' + tipX.toFixed(1) + '" cy="' + tipY + '" r="1.5" fill="#7b8fa3"/>';
+    /* 操作拐臂 + 绝缘拉杆（向下，接操作机构） */
+    s += '<line x1="' + (cx - 4.4) + '" y1="-10.5" x2="' + (cx - 10) + '" y2="-16" stroke="#9fb2c6" stroke-width="1.6" stroke-linecap="round"/>' +
+         '<circle cx="' + (cx - 10) + '" cy="-16" r="1.3" fill="#7b8fa3"/>';
+    return s;
+  }
   L.sw = {
-    name: "隔离刀闸", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
-    bbox: function () { return bx(-380, 380, 0, 465); },
-    anchors: function () { return [{ dx: -142, dy: 460, ph: "A", t: "d" }, { dx: 0, dy: 460, ph: "B", t: "d" }, { dx: 142, dy: 460, ph: "C", t: "d" }]; },
-    draw: function () {
-      var s = '<rect x="-25" y="-3" width="50" height="3" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
-      [-17, 0, 17].forEach(function (x) {
-        s += '<rect x="' + (x - 3) + '" y="-7" width="6" height="4.5" rx="1" fill="#cfdce8" stroke="#45586c" stroke-width=".8"/>' +
-          '<line x1="' + x + '" y1="-7" x2="' + (x + 3) + '" y2="-19" stroke="#9fb2c6" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<circle cx="' + (x + 3) + '" cy="-19" r="1.8" fill="#7b8fa3"/>';
-      });
-      return s;
+    name: "隔离刀闸", cat: FZ_CATS[3], dim: true, solid: true, dev: true, mountEdit: true,
+    mountDef: "upright",
+    bbox: function (p) {
+      var m = p.mount || "upright";
+      if (m === "slant") return bx(-330, 330, -30, 470);
+      if (m === "invert") return bx(-300, 300, -30, 260);
+      return bx(-300, 300, -30, 300);
+    },
+    anchors: function (p) {
+      var m = p.mount || "upright";
+      if (m === "invert") return [{ dx: -140, dy: -150, ph: "A", t: "d" }, { dx: 0, dy: -150, ph: "B", t: "d" }, { dx: 140, dy: -150, ph: "C", t: "d" }];
+      if (m === "slant") return [{ dx: -175, dy: 300, ph: "A", t: "d" }, { dx: 0, dy: 380, ph: "B", t: "d" }, { dx: 175, dy: 300, ph: "C", t: "d" }];
+      return [{ dx: -140, dy: 285, ph: "A", t: "d" }, { dx: 0, dy: 285, ph: "B", t: "d" }, { dx: 140, dy: 285, ph: "C", t: "d" }];
+    },
+    draw: function (p) {
+      var m = p.mount || "upright";
+      var body = '';
+      if (m === "slant") {
+        /* 斜装：斜横担（约40°）+ 刀闸正装其上。横担倾斜，三相沿斜横担分布 */
+        body += '<path d="M-30 10 L30 -35" stroke="#5a6e82" stroke-width="4" stroke-linecap="round"/>';
+        body += '<path d="M-30 10 L30 -35" stroke="#7d93a8" stroke-width="1.6" stroke-linecap="round"/>';
+        [-17, 0, 17].forEach(function (x) {
+          var yy = -x * 0.75;
+          body += '<g transform="translate(' + x + ',' + yy.toFixed(1) + ') rotate(-37)">' + swUnit(0, true) + '</g>';
+        });
+        body += '<path d="M0 0 L-12 26" stroke="#6b7f93" stroke-width="1.6" fill="none"/>';
+      } else if (m === "invert") {
+        /* 倒装：水平横担在上，三刀闸倒挂其下、刀刃朝下 */
+        body += '<rect x="-26" y="-2.5" width="52" height="4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
+        [-17, 0, 17].forEach(function (x) {
+          body += '<g transform="translate(' + x + ',0) scale(1,-1)">' + swUnit(0, true) + '</g>';
+        });
+      } else {
+        /* 正装：水平横担在下，三刀闸刀刃朝上 */
+        body += '<rect x="-26" y="-2.5" width="52" height="4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
+        [-17, 0, 17].forEach(function (x) { body += swUnit(x, true); });
+      }
+      return body;
     }
   };
   L.fuse = {
@@ -17445,17 +17496,30 @@ var FZ_LIB = (function () {
         fusePx(-16, -3) + fusePx(0, -3) + fusePx(16, -3);
     }
   };
+  /* 氧化锌避雷器：三相带伞裙复合外套，装在横担上（刀刃/接线端朝上） */
+  function arrUnit(cx) {
+    var s = '';
+    /* 复合外套本体（上细下粗的柱） */
+    s += '<path d="M' + (cx - 2.4) + ' -7 L' + (cx - 3.2) + ' -22 L' + (cx + 3.2) + ' -22 L' + (cx + 2.4) + ' -7 Z" fill="#dfe7ef" stroke="#45586c" stroke-width=".8"/>';
+    /* 伞裙 */
+    for (var k = 0; k < 5; k++) {
+      var yy = -9 - k * 3, hw = 4.8 - k * 0.28;
+      s += '<path d="M' + (cx - hw).toFixed(1) + ' ' + yy.toFixed(1) + ' q' + hw.toFixed(1) + ' 1.6 ' + (2 * hw).toFixed(1) + ' 0 q-' + hw.toFixed(1) + ' -1.6 -' + (2 * hw).toFixed(1) + ' 0 Z" fill="#ece3cf" stroke="#8d7858" stroke-width=".55"/>';
+    }
+    /* 顶部接线端子 + 均压环 */
+    s += '<rect x="' + (cx - 1.4) + '" y="-25" width="2.8" height="3.4" rx="1" fill="#9fb2c6" stroke="#45586c" stroke-width=".6"/>' +
+         '<circle cx="' + cx + '" cy="-25.6" r="1.5" fill="#cfdce8" stroke="#45586c" stroke-width=".6"/>';
+    /* 底部接地螺栓 */
+    s += '<rect x="' + (cx - 1.2) + '" y="-6" width="2.4" height="3" rx="1" fill="#7b8fa3" stroke="#45586c" stroke-width=".6"/>';
+    return s;
+  }
   L.arrester = {
     name: "氧化锌避雷器", cat: FZ_CATS[3], dim: true, solid: true, dev: true,
-    bbox: function () { return bx(-330, 330, 0, 400); },
-    anchors: function () { return [{ dx: -117, dy: 400, ph: "A", t: "d" }, { dx: 0, dy: 400, ph: "B", t: "d" }, { dx: 117, dy: 400, ph: "C", t: "d" }]; },
+    bbox: function () { return bx(-240, 240, -30, 290); },
+    anchors: function () { return [{ dx: -100, dy: 285, ph: "A", t: "d" }, { dx: 0, dy: 285, ph: "B", t: "d" }, { dx: 100, dy: 285, ph: "C", t: "d" }]; },
     draw: function () {
-      var s = '<rect x="-18" y="-3" width="36" height="3" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
-      [-14, 0, 14].forEach(function (x) {
-        s += '<rect x="' + (x - 2) + '" y="-15" width="4" height="12" rx="1.6" fill="#dfe7ef" stroke="#45586c" stroke-width=".8"/>' +
-          '<path d="M' + (x - 2) + ' -12h4M' + (x - 2) + ' -9h4M' + (x - 2) + ' -6h4" stroke="#8b9aab" stroke-width=".6"/>' +
-          '<circle cx="' + x + '" cy="-16.2" r="1.7" fill="#cfdce8" stroke="#45586c" stroke-width=".7"/>';
-      });
+      var s = '<rect x="-22" y="-2.6" width="44" height="4" rx="1" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/>';
+      [-13, 0, 13].forEach(function (x) { s += arrUnit(x); });
       return s;
     }
   };
@@ -17548,8 +17612,8 @@ var FZ_DEMOS = {
     { key: "ins1", x: 0, y: 11750 },
     { key: "arm3p", x: 0, y: 10750, span: 2000 },
     { key: "fuse", x: 0, y: 9500 },
-    { key: "sw", x: 0, y: 7900 },
-    { key: "arrester", x: 0, y: 6600 },
+    { key: "sw", x: 0, y: 8200, mount: "upright" },
+    { key: "arrester", x: 0, y: 7100 },
     { key: "breaker", x: 0, y: 5300 },
     { key: "brace", x: 0, y: 5300 },
     { key: "hoop2", x: 0, y: 5220 },
@@ -17779,7 +17843,7 @@ function fzFreeInit(wrap, box) {
   }
   function addPart(key, x, y) {
     var L = FZ_LIB[key]; if (!L) return;
-    var p = { id: ++st.next, key: key, x: 0, y: 0, phase: "A", span: L.spanDef || 0 };
+    var p = { id: ++st.next, key: key, x: 0, y: 0, phase: "A", span: L.spanDef || 0, mount: L.mountDef || "upright" };
     p.y = (y == null) ? clamp(defY(), 0, st.H) : clamp(Math.round(y / 10) * 10, 0, st.H);
     p.x = (x == null) ? 0 : clamp(Math.round(x / 10) * 10, -2000, 2000);
     if (Math.abs(p.x) <= 60) p.x = 0;
@@ -17802,7 +17866,7 @@ function fzFreeInit(wrap, box) {
   }
   function dupSel() {
     var p = byId(st.sel); if (!p) return;
-    var q = { id: ++st.next, key: p.key, x: p.x, y: clamp(p.y - 500, 0, st.H), phase: p.phase, span: p.span };
+    var q = { id: ++st.next, key: p.key, x: p.x, y: clamp(p.y - 500, 0, st.H), phase: p.phase, span: p.span, mount: p.mount || "upright" };
     st.parts.push(q); st.sel = q.id;
     updateAll(true);
   }
@@ -17819,7 +17883,7 @@ function fzFreeInit(wrap, box) {
     st.vol = d.vol; st.H = d.H; st.parts = []; st.next = 0; st.sel = null;
     d.parts.forEach(function (it) {
       var L = FZ_LIB[it.key]; if (!L) return;
-      st.parts.push({ id: ++st.next, key: it.key, x: it.x || 0, y: it.y, phase: it.phase || "A", span: it.span || L.spanDef || 0 });
+      st.parts.push({ id: ++st.next, key: it.key, x: it.x || 0, y: it.y, phase: it.phase || "A", span: it.span || L.spanDef || 0, mount: it.mount || L.mountDef || "upright" });
     });
     syncTop();
     renderRules();
@@ -17873,6 +17937,10 @@ function fzFreeInit(wrap, box) {
           '<option value="A"' + (p.phase === "A" ? " selected" : "") + '>A 相（黄）</option>' +
           '<option value="B"' + (p.phase === "B" ? " selected" : "") + '>B 相（绿）</option>' +
           '<option value="C"' + (p.phase === "C" ? " selected" : "") + '>C 相（红）</option></select>' : '') +
+        (L.mountEdit ? '<label for="fzPmount">安装方式</label><select id="fzPmount">' +
+          '<option value="upright"' + ((p.mount || "upright") === "upright" ? " selected" : "") + '>正装（横担上·刀刃朝上）</option>' +
+          '<option value="slant"' + (p.mount === "slant" ? " selected" : "") + '>斜装（斜横担约40°）</option>' +
+          '<option value="invert"' + (p.mount === "invert" ? " selected" : "") + '>倒装（横担下·刀刃朝下）</option></select>' : '') +
         (L.spanEdit ? '<label for="fzPspan">横担长度</label><input id="fzPspan" type="number" step="100" value="' + p.span + '" title="mm">' : '') +
       '</div>' +
       '<div class="fz-prop-btns"><button type="button" class="fz-btn" id="fzDup">复制</button><button type="button" class="fz-btn danger" id="fzDel">删除</button></div>' +
@@ -18152,6 +18220,7 @@ function fzFreeInit(wrap, box) {
     var t = ev.target; if (!t || !t.id) return;
     var p = st.sel != null ? byId(st.sel) : null; if (!p) return;
     if (t.id === "fzPph") { p.phase = t.value; applyCheck(); drawStage(); }
+    else if (t.id === "fzPmount") { p.mount = t.value; applyCheck(); drawStage(); }
   });
   el.right.addEventListener("click", function (ev) {
     var t = ev.target; if (!t) return;
