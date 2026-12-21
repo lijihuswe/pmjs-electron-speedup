@@ -17684,6 +17684,7 @@ function fzCheck(st) {
     } else if (r.kind === "phaseV") {
       for (i = 0; i < anc.length; i++) for (j = i + 1; j < anc.length; j++) {
         var a2 = anc[i], b2 = anc[j];
+        if (a2.t !== "w" || b2.t !== "w") continue;
         if (a2.ph === b2.ph) continue;
         var dx2 = Math.abs(a2.x - b2.x); if (dx2 > 500) continue;
         var dy2 = Math.abs(a2.y - b2.y); if (dy2 <= 30) continue;
