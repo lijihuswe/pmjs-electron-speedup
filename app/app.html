@@ -20723,15 +20723,96 @@ var ENG = (function () {
 
 /* ===== 装配引擎 END ===== */
 
+/* ===== 材质配色 2D 着色器：把黑白工程线稿 SVG 按几何特征归入材质色（纯平涂，无渐变/阴影） ===== */
+var ASM_MAT = {
+  concrete: "#C9CED6",  /* 混凝土电杆：浅灰 */
+  steel:    "#8C99A8",  /* 镀锌钢/铁附件（横担/抱箍/螺栓/金具/撑脚）：钢蓝灰 */
+  steelDark:"#4B5563",  /* 金具实心块/线夹：深钢灰 */
+  porcelain:"#C1854A",  /* 瓷/复合绝缘子伞裙与瓶体：赭棕 */
+  device:   "#9DB2C6",  /* 设备箱体（断路器/变压器/FTU/JP柜/机构箱）：蓝灰 */
+  cable:    "#454C55",  /* 电缆本体：深灰 */
+  wire:     "#3F464F",  /* 导线/引线/跳线：深炭灰 */
+  guy:      "#6B7280"   /* 拉线/钢绞线：中灰 */
+};
+var ASM_STROKE = "#262B31";
+function asmColAttrs(tag) {
+  var o = {}, re = /([a-zA-Z-]+)\s*=\s*"([^"]*)"/g, m;
+  while ((m = re.exec(tag))) o[m[1]] = m[2];
+  return o;
+}
+function asmColFnum(v) { var x = parseFloat(v); return isNaN(x) ? 0 : x; }
+function asmColPathInfo(d) {
+  if (!d) return { w: 0, h: 0, curve: false };
+  var nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  var xs = [], ys = [];
+  for (var i = 0; i + 1 < nums.length; i += 2) { xs.push(nums[i]); ys.push(nums[i + 1]); }
+  var w = xs.length ? Math.max.apply(null, xs) - Math.min.apply(null, xs) : 0;
+  var h = ys.length ? Math.max.apply(null, ys) - Math.min.apply(null, ys) : 0;
+  return { w: w, h: h, curve: /[QqCcSsTtAa]/.test(d) };
+}
+function asmColRect(a) {
+  var x = asmColFnum(a.x), y = asmColFnum(a.y), w = asmColFnum(a.width), h = asmColFnum(a.height);
+  var fill = String(a.fill || "").toLowerCase();
+  if (fill === "#fff" || fill === "#ffffff" || fill === "white") return null; /* 画布背景保持白 */
+  if (a.fill === "#161616") return ASM_MAT.steelDark;
+  if (x === 0 && y === 0 && h > 300) return null;
+  if (h > 180 && w <= 62) return ASM_MAT.concrete;
+  if (w >= 40 && h <= 8 && w / h >= 4) return ASM_MAT.steel;
+  if (w <= 62 && h <= 9) return ASM_MAT.steel;
+  if (w <= 13 && h <= 13) return ASM_MAT.steel;
+  if (w >= 12 && h >= 9 && h <= 55) return ASM_MAT.device;
+  if (h > 40 && w <= 30) return ASM_MAT.device;
+  return ASM_MAT.device;
+}
+function asmColCircle(a) {
+  var r = asmColFnum(a.r);
+  if (a.fill === "none") return null;
+  return r <= 4.5 ? ASM_MAT.steel : ASM_MAT.porcelain;
+}
+function asmColEllipse(a) { return a.fill === "none" ? null : ASM_MAT.porcelain; }
+function asmColPath(a) {
+  if (a.fill === "none") return null;
+  var info = asmColPathInfo(a.d);
+  if (info.h > 180 && info.w <= 70) return ASM_MAT.concrete;
+  if (info.curve && info.w <= 30 && info.h <= 30) return ASM_MAT.porcelain;
+  if (info.w <= 26 && info.h <= 26) return ASM_MAT.porcelain;
+  if (info.w > 40 && info.h <= 10) return ASM_MAT.steel;
+  return ASM_MAT.device;
+}
+function asmColorize(svg) {
+  return svg.replace(/<(rect|circle|ellipse|path|line)\b[^>]*\/?>/g, function (tag) {
+    var m = tag.match(/^<([a-zA-Z]+)/);
+    if (!m) return tag;
+    var type = m[1], a = asmColAttrs(tag), newFill = null;
+    if (type === "rect") newFill = asmColRect(a);
+    else if (type === "circle") newFill = asmColCircle(a);
+    else if (type === "ellipse") newFill = asmColEllipse(a);
+    else if (type === "path") newFill = asmColPath(a);
+    else if (type === "line") {
+      if (a.stroke === "#c9cfd8") return tag;
+      return tag.replace(/stroke="[^"]*"/, 'stroke="' + ASM_MAT.wire + '"');
+    }
+    if (newFill) {
+      if (/fill="[^"]*"/.test(tag)) tag = tag.replace(/fill="[^"]*"/, 'fill="' + newFill + '"');
+      else tag = tag.replace(/^<([a-zA-Z]+)/, '<$1 fill="' + newFill + '"');
+    }
+    if (/stroke="[^"]*"/.test(tag)) tag = tag.replace(/stroke="#161616"/g, 'stroke="' + ASM_STROKE + '"');
+    return tag;
+  });
+}
+
 function asmSvg(parts, opt) {
   opt = opt || {};
   /* v2.02：统一改用「数据驱动的工程线稿装配引擎」——按材料表还原真实结构
      （杆数/横担层/绝缘子类型/耐张串金具链/拉线组/设备），接近图纸线稿风格。
+     输出后统一套材质配色 2D 着色（纯平涂，无渐变/阴影）。
      旧的多杆布局与立体/正视模板保留为后备，正常路径不再走。 */
   try {
     if (typeof ENG !== "undefined" && ENG && ENG.render) {
       opt.cat = opt.cat || "";
-      return ENG.render(parts, opt);
+      var svgCp = ENG.render(parts, opt);
+      try { svgCp = asmColorize(svgCp); } catch (e3) {}
+      return svgCp;
     }
   } catch (e) { /* 引擎异常时回退到旧画法，保证不白屏 */ }
   if (opt.layout && opt.layout !== "single") return asmLayoutSvg(opt.layout, parts, opt);
@@ -24040,7 +24121,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
       '<div class="asm-list" id="asmList"></div>' +
     '</div>' +
     '<div class="fz-wrap" id="asmFreeWrap" style="display:none"></div>' +
-    '<div class="asm-foot" id="asmFoot">左侧先选大类（10kV / 380V / 220V），再按结构分组选杆型：10kV 单杆杆型分「平行排列」「三角形排列」；另有双杆、三联杆、双回单杆、电缆引下（下杆 · 经隔离开关）、台区标准化改造（双杆柱上变压器）、低压出线、其它部件；下方「图纸典图」分组补充通用典图里的方杆、双回单杆 / 双杆、单回双杆与分支开关杆；★「农网典设图纸 SW 系列」按《农网架空配电线路典设图纸20231225》材料表重建（SW-10JK 10kV / SW-DYJK 低压）。380V / 220V 分四线 / 二线杆型、电缆上杆、T 接、户表墙装 / 下户。顶部「立体 2.5D」可切换轴测立体图与正视 2D 对照。蓝色圆号 = 右侧明细序号，移到图上零件或明细行两边同步高亮。蓝色细线为导线走向示意；深灰虚线为拉线；变压器、隔离开关、断路器、避雷器、跌落式熔断器、PT 箱 / FTU、JP 柜、电缆等设备为浅色示意件，不属于铁附件清单。</div>';
+    '<div class="asm-foot" id="asmFoot">左侧先选大类（10kV / 380V / 220V），再按结构分组选杆型：10kV 单杆杆型分「平行排列」「三角形排列」；另有双杆、三联杆、双回单杆、电缆引下（下杆 · 经隔离开关）、台区标准化改造（双杆柱上变压器）、低压出线、其它部件；下方「图纸典图」分组补充通用典图里的方杆、双回单杆 / 双杆、单回双杆与分支开关杆；★「农网典设图纸 SW 系列」按《农网架空配电线路典设图纸20231225》材料表重建（SW-10JK 10kV / SW-DYJK 低压）。380V / 220V 分四线 / 二线杆型、电缆上杆、T 接、户表墙装 / 下户。材质配色 2D 正视图（纯平涂，无立体/轴测效果）：混凝土电杆浅灰、镀锌钢件钢蓝灰、金具深钢灰、瓷绝缘子赭棕、设备箱体蓝灰、导线/电缆深炭灰。蓝色圆号 = 右侧明细序号，移到图上零件或明细行两边同步高亮。蓝色细线为导线走向示意；深灰虚线为拉线；变压器、隔离开关、断路器、避雷器、跌落式熔断器、PT 箱 / FTU、JP 柜、电缆等设备为浅色示意件，不属于铁附件清单。</div>';
 
   var box = modal(html);
   box.classList.add("asm-modal");
