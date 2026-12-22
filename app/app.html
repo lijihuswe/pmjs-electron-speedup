@@ -17104,8 +17104,70 @@ var ENG = (function () {
   function badge(i, x, y) {
     if (i == null || !SHOW_BADGE) return "";
     return '<g class="asm-badge" data-i="' + i + '" transform="translate(' + n(x) + ',' + n(y) + ')">' +
-      '<circle r="8.5" fill="#fff" stroke="' + INK + '" stroke-width="1"/>' +
-      '<text y="3.2" text-anchor="middle" font-size="9.5" fill="' + INK + '">' + (i + 1) + '</text></g>';
+      '<circle r="8.5" fill="#1B6CC4" stroke="#13508F" stroke-width="1"/>' +
+      '<text y="3.2" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">' + (i + 1) + '</text></g>';
+  }
+  /* 全部零件编号标注：按零件类别估算所在高度，在正视图左右两侧分两列排布，
+     逐个气泡带引线指向杆身对应高度带，保证明细里每一件在图上都有编号。 */
+  function partZoneY(name, kind, H) {
+    var f = 0.42;
+    if (kind === "topHoop") f = 0.10;
+    else if (kind === "crossarm" || kind === "insulator" || kind === "bolt" || kind === "pad") f = 0.18;
+    else if (kind === "hoop") f = 0.24;
+    else if (kind === "brace") f = 0.32;
+    else if (kind === "guy" || /拉线|钢绞线|UT型/.test(name)) f = 0.64;
+    else if (/接地/.test(name)) f = 0.86;
+    else if (/电缆/.test(name)) f = 0.74;
+    else if (/变压器|JP柜|综合配电|熔断|隔离|刀闸|断路器|开关|避雷器|FTU|互感器/.test(name)) f = 0.46;
+    else if (/横担|垫铁|抱箍|螺栓|压板/.test(name)) f = 0.22;
+    else if (/支架|托架|支持架|安装架|挂座/.test(name)) f = 0.36;
+    return Math.max(56, Math.min(H - 12, H * f));
+  }
+  function allPartBadges(pl, W, H) {
+    if (!SHOW_BADGE || !pl || !pl.parts || !pl.parts.length) return "";
+    var arr = [];
+    for (var i = 0; i < pl.parts.length; i++) {
+      var p = pl.parts[i];
+      arr.push({ i: i, y: partZoneY(String(p.name || ""), p.kind || "", H), side: (i % 2) ? 1 : -1 });
+    }
+    var sides = { "-1": [], "1": [] };
+    arr.forEach(function (o) { sides[o.side].push(o); });
+    var out = [];
+    [-1, 1].forEach(function (sd) {
+      var list = sides[sd];
+      list.sort(function (a, b) { return a.y - b.y || a.i - b.i; });
+      var gap = 21, minY = 56, maxY = H - 14;
+      for (var k = 1; k < list.length; k++) {
+        if (list[k].y < list[k - 1].y + gap) list[k].y = list[k - 1].y + gap;
+      }
+      if (list.length) {
+        var over = list[list.length - 1].y - maxY;
+        if (over > 0) {
+          for (var k2 = 0; k2 < list.length; k2++) list[k2].y -= over;
+          for (var k3 = 0; k3 < list.length; k3++) {
+            if (list[k3].y < minY) list[k3].y = minY;
+            if (k3 > 0 && list[k3].y < list[k3 - 1].y + gap) list[k3].y = list[k3 - 1].y + gap;
+          }
+        }
+      }
+      list.forEach(function (o) {
+        var x = sd < 0 ? 15 : W - 15;
+        var lx = sd < 0 ? x + 9 : x - 9;
+        var rx = sd < 0 ? x + 30 : x - 30;
+        out.push('<line x1="' + n(lx) + '" y1="' + n(o.y) + '" x2="' + n(rx) + '" y2="' + n(o.y) +
+          '" stroke="#1B6CC4" stroke-width=".7" stroke-dasharray="2 2" opacity=".55"/>');
+        out.push(badge(o.i, x, o.y));
+      });
+    });
+    return '<g class="asm-callouts">' + out.join("") + '</g>';
+  }
+  function withAllBadges(svg, pl) {
+    if (!SHOW_BADGE || !svg) return svg;
+    var m = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    if (!m) return svg;
+    var layer = allPartBadges(pl, parseFloat(m[1]), parseFloat(m[2]));
+    if (!layer) return svg;
+    return svg.replace(/<\/svg>\s*$/, layer + '</svg>');
   }
   function wireStub(x, y) {
     return ln(x - 6.5, y, x + 6.5, y, 1.05) +
@@ -20313,13 +20375,7 @@ var ENG = (function () {
 
     if (devS) s.push(devS);
 
-    // 编号气泡（贴在对应构件上）
-    if (SHOW_BADGE) {
-      s.push(badge(pl.ix.crossarm, cx - half + 10, armY - 12));
-      if (pl.ix.brace != null) s.push(badge(pl.ix.brace, cx - Math.min(0.6 * px, half - 8) - 8, armY + 16));
-      if (pl.ix.insulator != null) s.push(badge(pl.ix.insulator, cx + half - 4, armY - 26));
-      if (guyMid) s.push(badge(pl.ix.guy, guyMid.x + 11, guyMid.y - 4));
-    }
+    // 编号气泡由 render() 统一叠加全部零件标注，这里不再单独绘制
 
     // 标题
     var meta = (opt.cat || "") + ' · ' + (pl.poles === 1 ? '单杆' : pl.poles + '杆') +
@@ -20700,8 +20756,8 @@ var ENG = (function () {
   function render(parts, opt) {
     opt = opt || {};
     var pl = planOf(parts, opt);
-    if (pl.detailOnly) return renderFront(parts, opt);
-    var f = renderFront(parts, opt);
+    if (pl.detailOnly) return withAllBadges(renderFront(parts, opt), pl);
+    var f = withAllBadges(renderFront(parts, opt), pl);
     var m = f.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
     var W1 = m ? parseFloat(m[1]) : 360, H1 = m ? parseFloat(m[2]) : 700;
     var inner = f.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
@@ -20725,14 +20781,14 @@ var ENG = (function () {
 
 /* ===== 材质配色 2D 着色器：把黑白工程线稿 SVG 按几何特征归入材质色（纯平涂，无渐变/阴影） ===== */
 var ASM_MAT = {
-  concrete: "#C9CED6",  /* 混凝土电杆：浅灰 */
-  steel:    "#8C99A8",  /* 镀锌钢/铁附件（横担/抱箍/螺栓/金具/撑脚）：钢蓝灰 */
-  steelDark:"#4B5563",  /* 金具实心块/线夹：深钢灰 */
-  porcelain:"#C1854A",  /* 瓷/复合绝缘子伞裙与瓶体：赭棕 */
-  device:   "#9DB2C6",  /* 设备箱体（断路器/变压器/FTU/JP柜/机构箱）：蓝灰 */
-  cable:    "#454C55",  /* 电缆本体：深灰 */
-  wire:     "#3F464F",  /* 导线/引线/跳线：深炭灰 */
-  guy:      "#6B7280"   /* 拉线/钢绞线：中灰 */
+  concrete: "#D8DCE1",  /* 混凝土电杆：水泥灰 */
+  steel:    "#7F8D9C",  /* 热镀锌钢/铁附件（横担/抱箍/螺栓/金具/撑脚）：镀锌钢灰 */
+  steelDark:"#4B5560",  /* 金具实心块/线夹：深钢灰 */
+  porcelain:"#BF6B40",  /* 瓷/复合绝缘子伞裙与瓶体：赭棕（陶瓷釉色） */
+  device:   "#7FA5C0",  /* 设备箱体（断路器/变压器/FTU/JP柜/机构箱）：蓝灰 */
+  cable:    "#333B44",  /* 电缆本体：深灰 */
+  wire:     "#39424C",  /* 导线/引线/跳线：深炭灰 */
+  guy:      "#7B8794"   /* 拉线/钢绞线：中灰 */
 };
 var ASM_STROKE = "#262B31";
 function asmColAttrs(tag) {
@@ -20752,10 +20808,8 @@ function asmColPathInfo(d) {
 }
 function asmColRect(a) {
   var x = asmColFnum(a.x), y = asmColFnum(a.y), w = asmColFnum(a.width), h = asmColFnum(a.height);
-  var fill = String(a.fill || "").toLowerCase();
-  if (fill === "#fff" || fill === "#ffffff" || fill === "white") return null; /* 画布背景保持白 */
+  if (x === 0 && y === 0 && h > 300) return null; /* 画布背景（原点的大矩形）：保持白 */
   if (a.fill === "#161616") return ASM_MAT.steelDark;
-  if (x === 0 && y === 0 && h > 300) return null;
   if (h > 180 && w <= 62) return ASM_MAT.concrete;
   if (w >= 40 && h <= 8 && w / h >= 4) return ASM_MAT.steel;
   if (w <= 62 && h <= 9) return ASM_MAT.steel;
@@ -24100,7 +24154,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
   var html =
     '<div class="asm-head">' +
       '<h3><span id="asmTitle">电杆组装示意图</span><span id="asmSub"></span></h3>' +
-      '<button type="button" class="asm-vbtn" id="asmView" title="显示/隐藏零件编号（对应右侧明细序号）">编号 关</button>' +
+      '<button type="button" class="asm-vbtn" id="asmView" title="显示/隐藏全部零件编号（对应右侧明细序号）">编号 开</button>' +
       '<div class="asm-pages">' +
         '<button type="button" class="asm-page on" data-page="view">杆型示意图</button>' +
         '<button type="button" class="asm-page" data-page="free">自由组装 · 校验</button>' +
@@ -24133,7 +24187,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
   var tabsBox = box.querySelector("#asmTabs");
   var q = box.querySelector("#asmQ");
   var hiNow = null;
-  var state = { cat: "", row: null, mode: null, view: "iso" };
+  var state = { cat: "", row: null, mode: null, view: "iso", badgeOn: true };
 
   /* 两边同步高亮（事件委托，切杆型 / 切排列后不用重绑） */
   function setHi(idx, on) {
@@ -24239,7 +24293,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
     if (hiNow != null) { setHi(hiNow, false); hiNow = null; }
 
     var catChanged = state.cat !== catKey;
-    state = { cat: catKey, row: row, mode: md, view: state.view || "iso", badgeOn: state.badgeOn === true };
+    state = { cat: catKey, row: row, mode: md, view: state.view || "iso", badgeOn: state.badgeOn !== false };
     if (catChanged) renderPicks(catKey);
     markTab(catKey);
     markSel();
@@ -24270,7 +24324,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
     var noteNow = (ex && ex.note) ? ex.note : (lay === "single" ? (/T接/.test(it.name) ? "tap" :
       (/终端|耐张|NJ|D4D|D2D/.test(it.name) ? "end" : (/ZJ|转角/.test(it.name) ? "angle" : ""))) : "");
     try { if (typeof ENG !== "undefined" && ENG.setBadge) ENG.setBadge(state.badgeOn === true); } catch (e) {}
-    if (vbtnEl) { vbtnEl.textContent = state.badgeOn === true ? "编号 开" : "编号 关"; vbtnEl.classList.toggle("on", state.badgeOn === true); }
+    if (vbtnEl) { vbtnEl.textContent = state.badgeOn !== false ? "编号 开" : "编号 关"; vbtnEl.classList.toggle("on", state.badgeOn !== false); }
     fig.innerHTML = asmSvg(parts, {
       mode: (engPl && engPl.tri) ? "triangle" : "parallel",
       wires: catKey === "380V" ? 4 : (catKey === "220V" ? 2 : 3),
