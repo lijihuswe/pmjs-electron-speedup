@@ -1410,8 +1410,8 @@
     font-family:"Microsoft YaHei",sans-serif; user-select:none; touch-action:none; }
   .fz-part{ cursor:move; }
   .fz-part.fz-sel .fz-hit{ stroke:#1B6CC4; stroke-width:1; }
-  .fz-part.fz-bad .fz-body *{ stroke:#d92d20 !important; }
-  .fz-part.fz-bad .fz-body rect[fill]:not([fill="none"]):not([fill="transparent"]){ fill:#fde2df; }
+  /* 违规只加红色虚线框 + 角标，不动材质填色，保证零件仍按材质色显示 */
+  .fz-part.fz-bad .fz-hit{ stroke:#d92d20; stroke-width:1.1; stroke-dasharray:3 2; }
   .fz-selbox{ fill:none; stroke:#1B6CC4; stroke-width:1.1; stroke-dasharray:3 2.5; pointer-events:none; }
   .fz-t{ font-size:10.5px; fill:var(--v36-text2); }
   .fz-t3{ font-size:9.3px; fill:var(--v36-text3); }
@@ -1890,8 +1890,8 @@ const GROUPS_KEY = "pmjs_permgroups_v1";
    网页版：没有主进程，下面这套自己算（规则与 updater.js 逐条一致）。
    ★ 网页单文件版没法改自己，只能提示"请用新文件"；EXE 才会自动更。
    ★ 发新版要同时改三处版本号（updater.js、本文件、build_html.py），每次 +0.01。 */
-const APP_VER = "2.0.0";
-const APP_BUILD = "2026-12-19";
+const APP_VER = "2.0.1";
+const APP_BUILD = "2026-12-22";
 /* v1.35：同一份代码既要跑在 EXE 里，也要跑在浏览器里。
    更新相关的文案必须分家 —— 网页版不会自动下载，"正在获取更新包…"是假话。 */
 const IS_EXE = !!(window.pmjsNative && window.pmjsNative.isElectron);
@@ -24665,6 +24665,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
    显示比例：X 0.12 px/mm、Y 0.045 px/mm（纵向压缩示意，标注一律真实 mm）。 */
 var FZ_SX = 0.12, FZ_SY = 0.045, FZ_W = 780, FZ_CX = 390, FZ_TOP = 800;
 var FZ_ARM_VIS = 0.44;  /* 角钢横担视觉系数：按图纸 2000mm/12000mm≈1/6 缩放，避免横担画得过长 */
+var FZ_MINY = -2000, FZ_MAXX = 2800;  /* 自由安装范围：y 可到地下埋深 -2m（底盘/埋件），x 可到杆外侧 ±2.8m（画布可见范围内自由摆放） */
 var FZ_PH_COL = { A: "#D9A400", B: "#2E9E44", C: "#D92D20", N: "#1B6CC4" };
 var FZ_CATS = ["杆体 · 基础", "横担 · 支架", "抱箍 · 铁附件", "绝缘子 · 金具", "开关 · 设备", "拉线 · 标识"];
 var FZ_KINDS = {
@@ -24677,6 +24678,54 @@ var FZ_KINDS = {
   groundClear: "相线最小对地距离",
   overlap: "零件不得相互重叠"
 };
+
+/* ---------------- 自由装配材质配色：与杆型示意图共用 ASM_MAT 色板 ----------------
+   零件库仍按原始工程色绘制（白描图元自带填色/描边），输出前统一改写为材质平涂色，
+   使「自由组装」与「电杆组装示意图」看起来是同一套图：
+   concrete 水泥灰 / steel 镀锌钢 / steelDark 深钢 / porcelain 瓷釉赭棕 /
+   device 设备蓝灰 / wire 导线深炭灰；相序牌、指示灯保留自身相色以便识别。 */
+var FZ_TINT_KEEP = { "#f6d56a": 1, "#79c98b": 1, "#f08c84": 1, "#ff8a65": 1, "#8a6d1a": 1, "#2c6b3a": 1, "#8a3a1e": 1, "#fbfdff": 1 };
+var FZ_TINT_MAP = {
+  /* 瓷/复合绝缘子伞裙、熔管瓷套 */
+  "#efe6d4": "porcelain", "#f1e9d8": "porcelain", "#f6efdd": "porcelain", "#e3d8c2": "porcelain", "#ece3cf": "porcelain", "#8d7858": "porcelain",
+  /* 混凝土电杆（零件库缩略图） */
+  "#e9eef4": "concrete", "#f4f7fa": "concrete", "#66737f": "concrete",
+  /* 设备箱体（断路器/变压器/台架/JP柜/FTU 箱体及套管） */
+  "#e6edf4": "device", "#eef3f8": "device", "#c3d1df": "device", "#b9c9d9": "device", "#cfdce8": "device", "#dfe7ef": "device", "#9db2c6": "device", "#8c99a8": "device",
+  /* 热镀锌钢 / 铁附件 / 金具 / 抱箍 */
+  "#7b8fa3": "steel", "#5a6e82": "steel", "#93a6b9": "steel", "#93a5b8": "steel", "#9fb2c6": "steel", "#a9bccf": "steel", "#8ea0b2": "steel", "#6d8298": "steel", "#afc0d2": "steel", "#6b7f93": "steel", "#5b6f83": "steel", "#5e6f81": "steel", "#465a6e": "steel", "#8b9aab": "steel", "#8794a2": "steel", "#7d93a8": "steel", "#dbe6f0": "steel", "#cad7e4": "steel", "#cfdbe7": "steel",
+  /* 深色钢件 / 夹具 / 螺栓 / 暗部 */
+  "#4d6074": "steelDark", "#3d5064": "steelDark", "#54687c": "steelDark", "#4a5c70": "steelDark", "#4b5563": "steelDark", "#2e4052": "steelDark", "#45586c": "steelDark", "#3a4856": "steelDark", "#454c55": "steelDark"
+};
+function fzHexLum(c) {
+  c = String(c || "").replace("#", "");
+  if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+  if (c.length !== 6) return 0.5;
+  var r = parseInt(c.slice(0, 2), 16) / 255, g = parseInt(c.slice(2, 4), 16) / 255, b = parseInt(c.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function fzTintColor(c, isStroke) {
+  c = String(c || "").trim().toLowerCase();
+  if (!c || c === "none" || c === "transparent" || c.charAt(0) !== "#") return null;
+  if (FZ_TINT_KEEP[c]) return null;
+  var mk = FZ_TINT_MAP[c];
+  if (isStroke) {
+    if (mk === "porcelain") return "#8A4A28";            /* 瓷件描边：深陶棕 */
+    if (mk && fzHexLum(c) > 0.68) return ASM_MAT[mk];   /* 箱体/钢件的浅色内部分隔线保留材质色 */
+    return ASM_STROKE;                                   /* 其余轮廓线与杆型图同色 */
+  }
+  if (mk) return ASM_MAT[mk];
+  var lum = fzHexLum(c);
+  if (lum > 0.68) return ASM_MAT.device;
+  if (lum > 0.38) return ASM_MAT.steel;
+  return ASM_MAT.steelDark;
+}
+function fzTint(svg) {
+  return String(svg).replace(/\b(fill|stroke)="(#[0-9a-fA-F]{3,8})"/g, function (m, k, c) {
+    var nc = fzTintColor(c, k === "stroke");
+    return nc ? k + '="' + nc + '"' : m;
+  });
+}
 
 /* ---------------- 图元库（局部 px，原点 = 安装锚点） ---------------- */
 var FZ_LIB = (function () {
@@ -24729,24 +24778,24 @@ var FZ_LIB = (function () {
 
   /* —— 横担 · 支架 —— */
   L.arm = {
-    name: "角钢横担", cat: FZ_CATS[0], dim: true, solid: true, spanDef: 2000, spanEdit: true, z: 60,
+    name: "角钢横担", cat: FZ_CATS[1], dim: true, solid: true, spanDef: 2000, spanEdit: true, z: 60,
     bbox: function (p) { return bx(-p.span * FZ_ARM_VIS / 2, p.span * FZ_ARM_VIS / 2, -30, 30); },
     draw: function (p) { return armPx(p.span); }
   };
   L.arm3p = {
-    name: "横担+3绝缘子（平行）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true, z: 60,
+    name: "横担+3绝缘子（平行）", cat: FZ_CATS[1], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true, z: 60,
     bbox: function (p) { return bx(-p.span * FZ_ARM_VIS / 2, p.span * FZ_ARM_VIS / 2, -30, 345); },
     anchors: function () { return [{ dx: -350, dy: 345, ph: "A" }, { dx: 0, dy: 345, ph: "B" }, { dx: 350, dy: 345, ph: "C" }]; },
     draw: function (p) { return armPx(p.span) + insPx(-350 * FZ_SX, -3, 11) + insPx(0, -3, 11) + insPx(350 * FZ_SX, -3, 11); }
   };
   L.arm2t = {
-    name: "横担+2绝缘子（三角下相）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true, z: 60,
+    name: "横担+2绝缘子（三角下相）", cat: FZ_CATS[1], dim: true, solid: true, wire: true, spanDef: 2000, spanEdit: true, z: 60,
     bbox: function (p) { return bx(-p.span * FZ_ARM_VIS / 2, p.span * FZ_ARM_VIS / 2, -30, 345); },
     anchors: function () { return [{ dx: -350, dy: 345, ph: "A" }, { dx: 350, dy: 345, ph: "C" }]; },
     draw: function (p) { return armPx(p.span) + insPx(-350 * FZ_SX, -3, 11) + insPx(350 * FZ_SX, -3, 11); }
   };
   L.ins1 = {
-    name: "杆顶单绝缘子（三角顶相）", cat: FZ_CATS[0], dim: true, solid: true, wire: true, z: 12,
+    name: "杆顶单绝缘子（三角顶相）", cat: FZ_CATS[1], dim: true, solid: true, wire: true, z: 12,
     bbox: function () { return bx(-70, 70, 0, 420); },
     anchors: [{ dx: 0, dy: 410, ph: "B" }],
     draw: function () {
@@ -24754,7 +24803,7 @@ var FZ_LIB = (function () {
     }
   };
   L.ct = {
-    name: "瓷横担", cat: FZ_CATS[0], dim: true, solid: true, wire: true, z: 60,
+    name: "瓷横担", cat: FZ_CATS[1], dim: true, solid: true, wire: true, z: 60,
     bbox: function () { return bx(-350, 350, -30, 60); },
     anchors: function () { return [{ dx: -330, dy: 30, ph: "A" }, { dx: 0, dy: 30, ph: "B" }, { dx: 330, dy: 30, ph: "C" }]; },
     draw: function () {
@@ -24763,13 +24812,13 @@ var FZ_LIB = (function () {
     }
   };
   L.armfuse = {
-    name: "跌落式熔断器横担", cat: FZ_CATS[0], dim: true, solid: true, spanDef: 1500, spanEdit: true, z: 60,
+    name: "跌落式熔断器横担", cat: FZ_CATS[1], dim: true, solid: true, spanDef: 1500, spanEdit: true, z: 60,
     bbox: function (p) { return bx(-p.span / 2, p.span / 2, -30, 495); },
     anchors: function () { return [{ dx: -300, dy: 490, ph: "A", t: "d" }, { dx: 0, dy: 490, ph: "B", t: "d" }, { dx: 300, dy: 490, ph: "C", t: "d" }]; },
     draw: function (p) { return armPx(p.span) + fusePx(-36, -3) + fusePx(0, -3) + fusePx(36, -3); }
   };
   L.brace = {
-    name: "角钢撑脚", cat: FZ_CATS[0], z: 40,
+    name: "角钢撑脚", cat: FZ_CATS[1], z: 40,
     bbox: function () { return bx(-500, 500, -30, 580); },
     draw: function () {
       return '<path d="M-58 25 L-10 -1 M58 25 L10 -1" fill="none" stroke="#6b7f93" stroke-width="3.4" stroke-linecap="round"/>' +
@@ -24780,12 +24829,12 @@ var FZ_LIB = (function () {
 
   /* —— 抱箍 · 铁附件 —— */
   L.hoop = {
-    name: "单抱箍", cat: FZ_CATS[1], z: 75,
+    name: "单抱箍", cat: FZ_CATS[2], z: 75,
     bbox: function () { return bx(-140, 140, -50, 50); },
     draw: hoopPx
   };
   L.hoop2 = {
-    name: "双顶双抱抱箍", cat: FZ_CATS[1], z: 75,
+    name: "双顶双抱抱箍", cat: FZ_CATS[2], z: 75,
     bbox: function () { return bx(-140, 140, -90, 90); },
     draw: function () {
       return '<ellipse cx="0" cy="-4.4" rx="12.5" ry="4" fill="none" stroke="#5b6f83" stroke-width="4.6"/>' +
@@ -24799,7 +24848,7 @@ var FZ_LIB = (function () {
     }
   };
   L.hoop3 = {
-    name: "双耳撑脚抱箍", cat: FZ_CATS[1], z: 75,
+    name: "双耳撑脚抱箍", cat: FZ_CATS[2], z: 75,
     bbox: function () { return bx(-190, 190, -60, 60); },
     draw: function () {
       return hoopPx() +
@@ -24808,14 +24857,14 @@ var FZ_LIB = (function () {
     }
   };
   L.hoopf = {
-    name: "拉线抱箍", cat: FZ_CATS[1], z: 75,
+    name: "拉线抱箍", cat: FZ_CATS[2], z: 75,
     bbox: function () { return bx(-140, 140, -30, 110); },
     draw: function () {
       return hoopPx() + '<path d="M-7 -9.5 h14 v5 h-14 z" fill="#5a6e82" stroke="#2e4052" stroke-width=".8"/><circle cx="0" cy="-7" r="1.4" fill="#dbe6f0"/>';
     }
   };
   L.hoopu = {
-    name: "横担 U 型抱箍", cat: FZ_CATS[1], z: 75,
+    name: "横担 U 型抱箍", cat: FZ_CATS[2], z: 75,
     bbox: function () { return bx(-140, 140, -60, 60); },
     draw: function () {
       return '<path d="M-16 -7 H-11 V3 a2.5 2.5 0 0 0 2.5 2.5 H8.5 A2.5 2.5 0 0 0 11 3 V-7 H16" fill="none" stroke="#5a6e82" stroke-width="3" stroke-linecap="round"/>' +
@@ -24823,7 +24872,7 @@ var FZ_LIB = (function () {
     }
   };
   L.pad = {
-    name: "M 垫铁", cat: FZ_CATS[1], z: 28,
+    name: "M 垫铁", cat: FZ_CATS[2], z: 28,
     bbox: function () { return bx(-100, 100, -25, 25); },
     draw: function () {
       return '<rect x="-11" y="-2.6" width="22" height="5.2" rx="1.2" fill="#93a5b8" stroke="#4d6074" stroke-width=".8"/>' +
@@ -24832,20 +24881,20 @@ var FZ_LIB = (function () {
     }
   };
   L.base = {
-    name: "底盘", cat: FZ_CATS[1],
+    name: "底盘", cat: FZ_CATS[0],
     bbox: function () { return bx(-160, 160, -30, 30); },
     draw: function () { return '<rect x="-17" y="-3.5" width="34" height="7" rx="1.6" fill="#8ea0b2" stroke="#4d6074" stroke-width=".9"/>'; }
   };
 
   /* —— 绝缘子 · 金具 —— */
   L.ins = {
-    name: "柱式绝缘子", cat: FZ_CATS[2], dim: true, wire: true, hasPhase: true, z: 60,
+    name: "柱式绝缘子", cat: FZ_CATS[3], dim: true, wire: true, hasPhase: true, z: 60,
     bbox: function () { return bx(-60, 60, 0, 330); },
     anchors: [{ dx: 0, dy: 325 }],
     draw: function () { return insPx(0, 0, 13); }
   };
   L.string = {
-    name: "耐张绝缘子串", cat: FZ_CATS[2], dim: true, wire: true, hasPhase: true, z: 60,
+    name: "耐张绝缘子串", cat: FZ_CATS[3], dim: true, wire: true, hasPhase: true, z: 60,
     bbox: function () { return bx(-120, 120, -30, 150); },
     anchors: [{ dx: 0, dy: 140 }],
     draw: function () {
@@ -24855,7 +24904,7 @@ var FZ_LIB = (function () {
     }
   };
   L.ring = {
-    name: "验电接地环", cat: FZ_CATS[2], z: 85,
+    name: "验电接地环", cat: FZ_CATS[3], z: 85,
     bbox: function () { return bx(-30, 110, -60, 60); },
     draw: function () {
       return '<rect x="0" y="-1.5" width="5" height="3" fill="#5a6e82"/>' +
@@ -24863,7 +24912,7 @@ var FZ_LIB = (function () {
     }
   };
   L.jbc = {
-    name: "并沟线夹", cat: FZ_CATS[2], z: 85,
+    name: "并沟线夹", cat: FZ_CATS[3], z: 85,
     bbox: function () { return bx(-80, 80, -40, 40); },
     draw: function () {
       return '<rect x="-7" y="-4" width="14" height="3.4" rx="1.2" fill="#7b8fa3" stroke="#3d5064" stroke-width=".8"/>' +
@@ -24872,7 +24921,7 @@ var FZ_LIB = (function () {
     }
   };
   L.sxj = {
-    name: "设备线夹", cat: FZ_CATS[2], z: 85,
+    name: "设备线夹", cat: FZ_CATS[3], z: 85,
     bbox: function () { return bx(-80, 80, -45, 45); },
     draw: function () {
       return '<rect x="-9" y="-2.6" width="18" height="5.2" rx="1.4" fill="#9fb2c6" stroke="#3d5064" stroke-width=".8"/>' +
@@ -24881,7 +24930,7 @@ var FZ_LIB = (function () {
   };
 
   L.ntclamp = {
-    name: "耐张线夹", cat: FZ_CATS[2], z: 85,
+    name: "耐张线夹", cat: FZ_CATS[3], z: 85,
     bbox: function () { return bx(-110, 110, -50, 50); },
     draw: function () {
       return '<path d="M-9 0 L3 -3.2 L9 0 L3 3.2 Z" fill="#9fb2c6" stroke="#3d5064" stroke-width=".8"/>' +
@@ -24889,7 +24938,7 @@ var FZ_LIB = (function () {
     }
   };
   L.xclamp = {
-    name: "悬垂线夹", cat: FZ_CATS[2], z: 85,
+    name: "悬垂线夹", cat: FZ_CATS[3], z: 85,
     bbox: function () { return bx(-100, 100, -70, 70); },
     draw: function () {
       return '<path d="M-6 -5 v7 a6 6 0 0 0 12 0 v-7" fill="none" stroke="#5a6e82" stroke-width="2"/>' +
@@ -24898,7 +24947,7 @@ var FZ_LIB = (function () {
     }
   };
   L.guyins = {
-    name: "拉线绝缘子", cat: FZ_CATS[2], z: 85,
+    name: "拉线绝缘子", cat: FZ_CATS[3], z: 85,
     bbox: function () { return bx(-80, 80, -90, 90); },
     draw: function () {
       return '<rect x="-1.5" y="-8" width="3" height="16" fill="#afc0d2"/>' +
@@ -24909,7 +24958,7 @@ var FZ_LIB = (function () {
 
   /* —— 开关 · 设备 —— */
   L.breaker = {
-    name: "柱上断路器", cat: FZ_CATS[3], dim: true, solid: true, dev: true, z: 100,
+    name: "柱上断路器", cat: FZ_CATS[4], dim: true, solid: true, dev: true, z: 100,
     bbox: function () { return bx(-430, 430, 0, 910); },
     anchors: function () { return [{ dx: -167, dy: 910, ph: "A", t: "d" }, { dx: 0, dy: 910, ph: "B", t: "d" }, { dx: 167, dy: 910, ph: "C", t: "d" }]; },
     draw: function () {
@@ -24950,7 +24999,7 @@ var FZ_LIB = (function () {
     return s;
   }
   L.sw = {
-    name: "隔离刀闸", cat: FZ_CATS[3], dim: true, solid: true, dev: true, mountEdit: true, z: 100,
+    name: "隔离刀闸", cat: FZ_CATS[4], dim: true, solid: true, dev: true, mountEdit: true, z: 100,
     mountDef: "upright",
     bbox: function (p) {
       var m = p.mount || "upright";
@@ -24991,7 +25040,7 @@ var FZ_LIB = (function () {
     }
   };
   L.fuse = {
-    name: "跌落式熔断器", cat: FZ_CATS[3], dim: true, solid: true, dev: true, z: 100,
+    name: "跌落式熔断器", cat: FZ_CATS[4], dim: true, solid: true, dev: true, z: 100,
     bbox: function () { return bx(-380, 380, 0, 495); },
     anchors: function () { return [{ dx: -133, dy: 490, ph: "A", t: "d" }, { dx: 0, dy: 490, ph: "B", t: "d" }, { dx: 133, dy: 490, ph: "C", t: "d" }]; },
     draw: function () {
@@ -25017,7 +25066,7 @@ var FZ_LIB = (function () {
     return s;
   }
   L.arrester = {
-    name: "氧化锌避雷器", cat: FZ_CATS[3], dim: true, solid: true, dev: true, z: 100,
+    name: "氧化锌避雷器", cat: FZ_CATS[4], dim: true, solid: true, dev: true, z: 100,
     bbox: function () { return bx(-240, 240, -30, 290); },
     anchors: function () { return [{ dx: -100, dy: 285, ph: "A", t: "d" }, { dx: 0, dy: 285, ph: "B", t: "d" }, { dx: 100, dy: 285, ph: "C", t: "d" }]; },
     draw: function () {
@@ -25027,7 +25076,7 @@ var FZ_LIB = (function () {
     }
   };
   L.trans = {
-    name: "柱上变压器", cat: FZ_CATS[3], dim: true, solid: true, dev: true, z: 100,
+    name: "柱上变压器", cat: FZ_CATS[4], dim: true, solid: true, dev: true, z: 100,
     bbox: function () { return bx(-430, 430, 0, 1300); },
     anchors: function () { return [{ dx: -167, dy: 1290, ph: "A", t: "d" }, { dx: 0, dy: 1290, ph: "B", t: "d" }, { dx: 167, dy: 1290, ph: "C", t: "d" }]; },
     draw: function () {
@@ -25107,7 +25156,7 @@ var FZ_LIB = (function () {
 
   /* —— 拉线 · 标识 —— */
   L.guy = {
-    name: "拉线（示意）", cat: FZ_CATS[4], z: 20,
+    name: "拉线（示意）", cat: FZ_CATS[5], z: 20,
     bbox: function () { return bx(-1000, 60, -1200, 100); },
     draw: function () {
       return '<line x1="0" y1="0" x2="-96" y2="50" stroke="#5e6f81" stroke-width="1.8" stroke-dasharray="5 3.5"/>' +
@@ -25116,7 +25165,7 @@ var FZ_LIB = (function () {
     }
   };
   L.plate = {
-    name: "杆号牌", cat: FZ_CATS[4], z: 72,
+    name: "杆号牌", cat: FZ_CATS[5], z: 72,
     bbox: function () { return bx(-80, 80, -50, 50); },
     draw: function () {
       return '<rect x="-8" y="-5.5" width="16" height="11" rx="1.5" fill="#fbfdff" stroke="#4d6074" stroke-width=".9"/>' +
@@ -25124,7 +25173,7 @@ var FZ_LIB = (function () {
     }
   };
   L.plate2 = {
-    name: "相序牌", cat: FZ_CATS[4], z: 72,
+    name: "相序牌", cat: FZ_CATS[5], z: 72,
     bbox: function () { return bx(-130, 130, -50, 50); },
     draw: function () {
       return '<rect x="-11" y="-4.5" width="8" height="9" rx="1" fill="#f6d56a" stroke="#8a6d1a" stroke-width=".8"/>' +
@@ -25338,7 +25387,7 @@ function fzThumb(k) {
   if (h < 10) { yt -= 5; h += 10; }
   if (w < 12) { x1 -= 6; w += 12; }
   var pad = Math.max(w, h) * 0.04 + 2;
-  return '<svg viewBox="' + (x1 - pad).toFixed(1) + ' ' + (yt - pad).toFixed(1) + ' ' + (w + 2 * pad).toFixed(1) + ' ' + (h + 2 * pad).toFixed(1) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.draw(p) + '</svg>';
+  return '<svg viewBox="' + (x1 - pad).toFixed(1) + ' ' + (yt - pad).toFixed(1) + ' ' + (w + 2 * pad).toFixed(1) + ' ' + (h + 2 * pad).toFixed(1) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + fzTint(L.draw(p)) + '</svg>';
 }
 
 function fzFreeInit(wrap, box) {
@@ -25396,6 +25445,11 @@ function fzFreeInit(wrap, box) {
   };
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function fzAbsLine(p) {
+    return (p.y < 0 ? ("地面以下埋深 " + Math.round(-p.y) + " mm（" + (-p.y / 1000).toFixed(2) + " m）")
+                    : ("距地高度 " + Math.round(p.y) + " mm（" + (p.y / 1000).toFixed(2) + " m）")) +
+      " · 距杆顶 " + Math.round(st.H - p.y) + " mm";
+  }
   function numOr(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
   function byId(id) { for (var i = 0; i < st.parts.length; i++) if (st.parts[i].id === id) return st.parts[i]; return null; }
   function ruleById(id) { for (var i = 0; i < st.rules.length; i++) if (st.rules[i].id === id) return st.rules[i]; return null; }
@@ -25460,15 +25514,17 @@ function fzFreeInit(wrap, box) {
 
   /* ---- 添加 / 选中 / 删除 / 复制 ---- */
   function defY() {
-    if (st.sel != null) { var s = byId(st.sel); if (s) return clamp(s.y - 800, 0, st.H); }
+    if (st.sel != null) { var s = byId(st.sel); if (s) return clamp(s.y - 800, FZ_MINY, st.H); }
     return Math.max(1000, st.H - 1400);
   }
   function addPart(key, x, y) {
     var L = FZ_LIB[key]; if (!L) return;
     var p = { id: ++st.next, key: key, x: 0, y: 0, phase: "A", span: L.spanDef || 0, mount: L.mountDef || "upright" };
-    p.y = (y == null) ? clamp(defY(), 0, st.H) : clamp(Math.round(y / 10) * 10, 0, st.H);
-    p.x = (x == null) ? 0 : clamp(Math.round(x / 10) * 10, -2000, 2000);
-    if (Math.abs(p.x) <= 60) p.x = 0;
+    /* 全部零配件均可自由安装：任意高度（含地下埋深）、任意水平位置（可跨杆/杆外侧） */
+    var ax = (x == null) ? ((st.selPole != null && poleById(st.selPole)) ? poleById(st.selPole).x : 0) : x;
+    p.y = (y == null) ? clamp(defY(), FZ_MINY, st.H) : clamp(Math.round(y / 10) * 10, FZ_MINY, st.H);
+    p.x = clamp(Math.round(ax / 10) * 10, -FZ_MAXX, FZ_MAXX);
+    if (Math.abs(p.x) <= 20) p.x = 0;
     st.parts.push(p);
     st.sel = p.id;
     updateAll(true);
@@ -25488,7 +25544,7 @@ function fzFreeInit(wrap, box) {
   }
   function dupSel() {
     var p = byId(st.sel); if (!p) return;
-    var q = { id: ++st.next, key: p.key, x: p.x, y: clamp(p.y - 500, 0, st.H), phase: p.phase, span: p.span, mount: p.mount || "upright" };
+    var q = { id: ++st.next, key: p.key, x: p.x, y: clamp(p.y - 500, FZ_MINY, st.H), phase: p.phase, span: p.span, mount: p.mount || "upright" };
     st.parts.push(q); st.sel = q.id;
     updateAll(true);
   }
@@ -25547,8 +25603,8 @@ function fzFreeInit(wrap, box) {
 
   /* ---- 右侧：属性面板 ---- */
   function renderProp() {
-    /* 选中电杆：显示水平位置与删除 */
-    if (st.selPole != null) {
+    /* 选中电杆（且未选中零件）：显示水平位置与删除 */
+    if (st.selPole != null && st.sel == null) {
       var pl = poleById(st.selPole);
       if (pl) {
         el.prop.innerHTML = '<div class="fz-pname">混凝土电杆<span class="fz-tag">杆体 · 基础</span></div>' +
@@ -25586,7 +25642,7 @@ function fzFreeInit(wrap, box) {
           '<option value="invert"' + (p.mount === "invert" ? " selected" : "") + '>倒装（横担下·刀刃朝下）</option></select>' : '') +
         (L.spanEdit ? '<label for="fzPspan">横担长度</label><input id="fzPspan" type="number" step="100" value="' + p.span + '" title="mm">' : '') +
       '</div>' +
-      '<div class="fz-abs" id="fzAbs">距地高度 ' + Math.round(p.y) + ' mm（' + (p.y / 1000).toFixed(2) + ' m）· 距杆顶 ' + Math.round(st.H - p.y) + ' mm' +
+      '<div class="fz-abs" id="fzAbs">' + fzAbsLine(p) +
         (cr.top ? '' : ' · 参考上一件「' + esc(cr.name) + '」') + '</div>' +
       '<div class="fz-prop-btns"><button type="button" class="fz-btn" id="fzDup">复制</button><button type="button" class="fz-btn danger" id="fzDel">删除</button></div>' +
       '<div class="fz-hint" style="margin-top:6px">距离 / X 单位 mm，自上而下按「距杆顶 → 距上一件」链式定位；拖动图上零件可连续调整。</div>';
@@ -25641,7 +25697,8 @@ function fzFreeInit(wrap, box) {
   /* ---- 画布 ---- */
   function fzSvgOf() {
     var H = st.H, bury = fzBury(H);
-    var hpx = Math.round((H + FZ_TOP + bury) * FZ_SY);
+    var deep = Math.max(bury, -FZ_MINY);  /* 画布向下延伸到地下安装范围（底盘/埋深件） */
+    var hpx = Math.round((H + FZ_TOP + deep) * FZ_SY);
     var gy = (H + FZ_TOP) * FZ_SY;
     var topY = FZ_TOP * FZ_SY;
     var iso = false; /* 自由装配固定纯 2D 正视图：深度轴投影恒为 0 */
@@ -25666,10 +25723,10 @@ function fzFreeInit(wrap, box) {
     st.poles.forEach(function (pl) {
       var pcx = px(pl.x, 0);
       if (iso) s.push('<ellipse cx="' + pcx.toFixed(1) + '" cy="' + (gy + 1).toFixed(1) + '" rx="30" ry="5.5" fill="#6f8194" opacity=".15"/>');
-      s.push('<path class="fz-pole" data-pid="' + pl.id + '" d="M' + (pcx - 6) + ' ' + topY.toFixed(1) + ' L' + (pcx + 6) + ' ' + topY.toFixed(1) + ' L' + (pcx + 10) + ' ' + py(-bury).toFixed(1) + ' L' + (pcx - 10) + ' ' + py(-bury).toFixed(1) + ' Z" fill="#C9CED6" stroke="#66737f" stroke-width="1"/>');
+      s.push('<path class="fz-pole" data-pid="' + pl.id + '" d="M' + (pcx - 6) + ' ' + topY.toFixed(1) + ' L' + (pcx + 6) + ' ' + topY.toFixed(1) + ' L' + (pcx + 10) + ' ' + py(-bury).toFixed(1) + ' L' + (pcx - 10) + ' ' + py(-bury).toFixed(1) + ' Z" fill="' + ASM_MAT.concrete + '" stroke="#66737f" stroke-width="1"/>');
       if (iso) s.push('<path d="M' + (pcx + 1.5) + ' ' + topY.toFixed(1) + ' L' + (pcx + 6) + ' ' + topY.toFixed(1) + ' L' + (pcx + 10) + ' ' + py(-bury).toFixed(1) + ' L' + (pcx + 5.5) + ' ' + py(-bury).toFixed(1) + ' Z" fill="#2c3a48" opacity=".15" pointer-events="none"/>');
       s.push('<ellipse cx="' + pcx.toFixed(1) + '" cy="' + topY.toFixed(1) + '" rx="6" ry="2" fill="#eef1f5" stroke="#66737f" stroke-width=".9" pointer-events="none"/>');
-      if (st.selPole === pl.id) {
+      if (st.selPole === pl.id && (st.sel == null || !st.parts.some(function (q) { return q.id === st.sel; }))) {
         s.push('<rect x="' + (pcx - 13) + '" y="' + topY.toFixed(1) + '" width="26" height="' + (py(-bury) - topY).toFixed(1) + '" rx="3" fill="none" stroke="#2b6cb0" stroke-width="1.3" stroke-dasharray="4 3" pointer-events="none"/>');
         s.push('<text x="' + (pcx + 11).toFixed(1) + '" y="' + (topY + 12).toFixed(1) + '" class="fz-t3" fill="#2b6cb0">电杆 ' + pl.id + '</text>');
       }
@@ -25692,7 +25749,12 @@ function fzFreeInit(wrap, box) {
       var cls = "fz-part" + (st.sel === p.id ? " fz-sel" : "") + (st.badIds[p.id] ? " fz-bad" : "");
       s.push('<g class="' + cls + '" data-id="' + p.id + '" transform="translate(' + gx.toFixed(1) + ',' + gyy.toFixed(1) + ')">');
       s.push('<rect class="fz-hit" x="' + (((b.x1 + b.x2) / 2) * FZ_SX - bw / 2).toFixed(1) + '" y="' + (-((b.y1 + b.y2) / 2) * FZ_SY - bh2 / 2).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh2.toFixed(1) + '" fill="transparent"/>');
-      s.push('<g class="fz-body">' + L.draw(p) + '</g>');
+      s.push('<g class="fz-body">' + fzTint(L.draw(p)) + '</g>');
+      if (st.badIds[p.id]) {
+        var bfx = ((b.x1 + b.x2) / 2) * FZ_SX + bw / 2 - 1, bfy = -((b.y1 + b.y2) / 2) * FZ_SY - bh2 / 2 + 1;
+        s.push('<g class="fz-badflag" pointer-events="none"><circle cx="' + bfx.toFixed(1) + '" cy="' + bfy.toFixed(1) + '" r="4.2" fill="#d92d20"/>' +
+          '<text x="' + bfx.toFixed(1) + '" y="' + (bfy + 2.4).toFixed(1) + '" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">!</text></g>');
+      }
       if (st.sel === p.id) {
         s.push('<rect class="fz-selbox" x="' + (b.x1 * FZ_SX - 3).toFixed(1) + '" y="' + (-b.y2 * FZ_SY - 3).toFixed(1) + '" width="' + ((b.x2 - b.x1) * FZ_SX + 6).toFixed(1) + '" height="' + ((b.y2 - b.y1) * FZ_SY + 6).toFixed(1) + '" rx="2"/>');
       }
@@ -25794,8 +25856,8 @@ function fzFreeInit(wrap, box) {
       var nx = ox + (e2.clientX - sx) / k / FZ_SX;
       var ny = oy - (e2.clientY - sy) / k / FZ_SY;
       nx = Math.round(nx / 10) * 10; ny = Math.round(ny / 10) * 10;
-      if (Math.abs(nx) <= 60) nx = 0;
-      nx = clamp(nx, -2000, 2000); ny = clamp(ny, 0, st.H);
+      if (Math.abs(nx) <= 20) nx = 0;
+      nx = clamp(nx, -FZ_MAXX, FZ_MAXX); ny = clamp(ny, FZ_MINY, st.H);
       if (nx !== p.x || ny !== p.y) {
         p.x = nx; p.y = ny; moved = true;
         scheduleStage();
@@ -25927,12 +25989,12 @@ function fzFreeInit(wrap, box) {
       var refName = t.getAttribute("data-refname") || "上件";
       var d = numOr(t.value, 0);
       if (d < 0) d = 0;
-      p.y = clamp(refY - d, 0, st.H);
+      p.y = clamp(refY - d, FZ_MINY, st.H);
       var absEl = el.prop.querySelector("#fzAbs");
-      if (absEl) absEl.textContent = "距地高度 " + Math.round(p.y) + " mm（" + (p.y / 1000).toFixed(2) + " m）· 距杆顶 " + Math.round(st.H - p.y) + " mm" + (isTop ? "" : " · 参考上一件「" + refName + "」");
+      if (absEl) absEl.textContent = fzAbsLine(p) + (isTop ? "" : " · 参考上一件「" + refName + "」");
       applyCheck(); drawStage();
     }
-    else if (t.id === "fzPx") { p.x = clamp(numOr(t.value, p.x), -2000, 2000); applyCheck(); drawStage(); }
+    else if (t.id === "fzPx") { p.x = clamp(numOr(t.value, p.x), -FZ_MAXX, FZ_MAXX); applyCheck(); drawStage(); }
     else if (t.id === "fzPspan") { p.span = clamp(numOr(t.value, p.span), 800, 6000); applyCheck(); drawStage(); }
   });
   el.right.addEventListener("change", function (ev) {
@@ -25999,16 +26061,16 @@ function fzFreeInit(wrap, box) {
     var k = ev.key;
     if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight") {
       ev.preventDefault();
-      if (k === "ArrowUp") p.y = clamp(p.y + step, 0, st.H);
-      else if (k === "ArrowDown") p.y = clamp(p.y - step, 0, st.H);
-      else if (k === "ArrowLeft") p.x = clamp(p.x - step, -2000, 2000);
-      else if (k === "ArrowRight") p.x = clamp(p.x + step, -2000, 2000);
+      if (k === "ArrowUp") p.y = clamp(p.y + step, FZ_MINY, st.H);
+      else if (k === "ArrowDown") p.y = clamp(p.y - step, FZ_MINY, st.H);
+      else if (k === "ArrowLeft") p.x = clamp(p.x - step, -FZ_MAXX, FZ_MAXX);
+      else if (k === "ArrowRight") p.x = clamp(p.x + step, -FZ_MAXX, FZ_MAXX);
       applyCheck(); drawStage();
       var pdEl = el.prop.querySelector("#fzPd"), pxEl = el.prop.querySelector("#fzPx");
       if (pdEl) pdEl.value = chainRef(p).dist;
       if (pxEl) pxEl.value = p.x;
       var absEl = el.prop.querySelector("#fzAbs");
-      if (absEl) absEl.textContent = "距地高度 " + Math.round(p.y) + " mm（" + (p.y / 1000).toFixed(2) + " m）· 距杆顶 " + Math.round(st.H - p.y) + " mm";
+      if (absEl) absEl.textContent = fzAbsLine(p);
     }
   };
   document.addEventListener("keydown", _fzKeyFn, true);
@@ -26037,7 +26099,7 @@ function asmPagesInit(box) {
   var title = box.querySelector("#asmTitle");
   var pages = box.querySelectorAll(".asm-page");
   var footView = foot ? foot.innerHTML : "";
-  var footFree = "自由装配为纯 2D 正视图（按材质平涂着色，无立体/轴测效果）。点「＋ 电杆」或从左侧「杆体·基础」拖入可添加电杆（可拖动、选中删除，至少保留一根）；装双杆台区变压器时放两根电杆，再放入「台区变压器（双杆台架）」，JP 柜吊装在台架横梁正下方、两杆居中位置，或直接从「载入示例」选「10kV 双杆台区」。从左侧单击或拖入零件到画布（铁附件、金具、柱上开关设备等）。拖动图上零件或用右侧数字自定义安装位置；" +
+  var footFree = "自由装配为纯 2D 正视图，配色与杆型示意图一致（水泥灰电杆 / 镀锌钢横担抱箍金具 / 瓷釉赭棕绝缘子 / 蓝灰设备箱体，相序牌与指示灯保留相色）。点「＋ 电杆」或从左侧「杆体·基础」拖入可添加电杆（可拖动、选中删除，至少保留一根）；装双杆台区变压器时放两根电杆，再放入「台区变压器（双杆台架）」，JP 柜吊装在台架横梁正下方、两杆居中位置，或直接从「载入示例」选「10kV 双杆台区」。左侧六类零配件（杆体基础、横担支架、抱箍铁附件、绝缘子金具、开关设备、拉线标识）全部可自由安装：单击或拖入到画布任意高度（含地下埋深 -2m 的底盘）与任意水平位置（±2.8m，可跨杆/杆外侧），也可拖动图上零件或右侧输入数字精确定位；" +
     "右侧按「距杆顶 → 距上一件」链式距离定位（首个零件距杆顶，其余相对上一件），左侧尺寸链同步标出各安装层高度与上下间距。" +
     "校准规则按当前电压启用，违规零件与规则会红色提示；规则阈值可改，改后立即重算。";
   var inited = false;
