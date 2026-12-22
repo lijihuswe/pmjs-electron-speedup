@@ -1315,10 +1315,21 @@
   .asm-pick.on .asm-pick-c{ color:var(--v36-brand); }
   .asm-empty{ padding:22px 12px; font-size:12.5px; color:var(--v36-text3); }
   .asm-empty-pick{ padding:14px 10px; font-size:12px; color:var(--v36-text3); text-align:center; }
-  .asm-fig{ flex:0 1 420px; min-width:206px; max-width:46%; padding:8px 6px 6px 14px;
-    border-right:1px solid var(--v36-line); background:var(--v36-app); overflow:hidden; position:relative; }
+  .asm-figwrap{ flex:0 1 420px; min-width:206px; max-width:46%; position:relative; display:flex; min-height:0;
+    border-right:1px solid var(--v36-line); background:var(--v36-app); }
+  .asm-fig{ flex:1 1 auto; min-width:0; padding:8px 6px 6px 14px; background:transparent; overflow:hidden;
+    position:relative; cursor:grab; touch-action:none; }
+  .asm-fig.panning{ cursor:grabbing; }
   .asm-fig svg{ display:block; position:absolute; left:14px; top:8px; width:calc(100% - 20px); height:calc(100% - 14px);
-    font-family:"Microsoft YaHei",sans-serif; }
+    font-family:"Microsoft YaHei",sans-serif; transform-origin:0 0; will-change:transform; }
+  .asm-ztools{ position:absolute; right:10px; bottom:10px; z-index:5; display:flex; align-items:center; gap:3px;
+    padding:3px; border:1px solid var(--v36-line); border-radius:9px; background:var(--v36-surface);
+    box-shadow:0 2px 8px rgba(15,23,42,.12); }
+  .asm-ztools button{ height:24px; min-width:24px; padding:0 4px; border:1px solid var(--v36-line); border-radius:6px;
+    background:var(--v36-app); color:var(--v36-text); font:700 13px/1 "Microsoft YaHei",sans-serif; cursor:pointer; }
+  .asm-ztools button:hover{ border-color:var(--v36-brand); color:var(--v36-brand); }
+  .asm-ztools #asmZoomVal{ min-width:36px; text-align:center; font:600 11px/1 "Microsoft YaHei",sans-serif;
+    color:var(--v36-text2); font-variant-numeric:tabular-nums; }
   .asm-list{ flex:1 1 auto; min-width:0; overflow:auto; padding:0 14px 8px 12px; }
   .asm-list table{ width:100%; border-collapse:collapse; font-size:12.5px; }
   .asm-list th{ position:sticky; top:0; z-index:1; background:var(--v36-surface); text-align:left;
@@ -17125,10 +17136,16 @@ var ENG = (function () {
   }
   function allPartBadges(pl, W, H) {
     if (!SHOW_BADGE || !pl || !pl.parts || !pl.parts.length) return "";
+    var g0, px0;
+    try { g0 = makeGeo(pl); px0 = g0.px; } catch (e0) { px0 = 34; }
+    var armHalf = Math.max(18, Math.min(96, (pl.armLen || 2000) / 1000 * px0 / 2));
+    var off = Math.min(W * 0.42, armHalf + 20);
+    var cx = W / 2;
     var arr = [];
     for (var i = 0; i < pl.parts.length; i++) {
       var p = pl.parts[i];
-      arr.push({ i: i, y: partZoneY(String(p.name || ""), p.kind || "", H), side: (i % 2) ? 1 : -1 });
+      var ty = partZoneY(String(p.name || ""), p.kind || "", H);
+      arr.push({ i: i, ty: ty, y: ty, side: (i % 2) ? 1 : -1 });
     }
     var sides = { "-1": [], "1": [] };
     arr.forEach(function (o) { sides[o.side].push(o); });
@@ -17136,26 +17153,27 @@ var ENG = (function () {
     [-1, 1].forEach(function (sd) {
       var list = sides[sd];
       list.sort(function (a, b) { return a.y - b.y || a.i - b.i; });
-      var gap = 21, minY = 56, maxY = H - 14;
+      var minY = 56, maxY = H - 14, gap = 20;
+      if (list.length > 1) {
+        var need = (list.length - 1) * gap;
+        if (need > maxY - minY) gap = (maxY - minY) / (list.length - 1);
+      }
       for (var k = 1; k < list.length; k++) {
         if (list[k].y < list[k - 1].y + gap) list[k].y = list[k - 1].y + gap;
       }
-      if (list.length) {
+      if (list.length && list[list.length - 1].y > maxY) {
         var over = list[list.length - 1].y - maxY;
-        if (over > 0) {
-          for (var k2 = 0; k2 < list.length; k2++) list[k2].y -= over;
-          for (var k3 = 0; k3 < list.length; k3++) {
-            if (list[k3].y < minY) list[k3].y = minY;
-            if (k3 > 0 && list[k3].y < list[k3 - 1].y + gap) list[k3].y = list[k3 - 1].y + gap;
-          }
+        for (var k2 = 0; k2 < list.length; k2++) list[k2].y -= over;
+        for (var k3 = 0; k3 < list.length; k3++) {
+          if (list[k3].y < minY) list[k3].y = minY;
+          if (k3 > 0 && list[k3].y < list[k3 - 1].y + gap) list[k3].y = list[k3 - 1].y + gap;
         }
       }
       list.forEach(function (o) {
-        var x = sd < 0 ? 15 : W - 15;
-        var lx = sd < 0 ? x + 9 : x - 9;
-        var rx = sd < 0 ? x + 30 : x - 30;
-        out.push('<line x1="' + n(lx) + '" y1="' + n(o.y) + '" x2="' + n(rx) + '" y2="' + n(o.y) +
-          '" stroke="#1B6CC4" stroke-width=".7" stroke-dasharray="2 2" opacity=".55"/>');
+        var x = cx + sd * off;
+        var x0 = x + sd * 9, x1 = cx + sd * (off - 12), y1 = Math.max(minY, Math.min(H - 10, o.ty));
+        out.push('<line x1="' + n(x0) + '" y1="' + n(o.y) + '" x2="' + n(x1) + '" y2="' + n(y1) +
+          '" stroke="#1B6CC4" stroke-width=".7" stroke-dasharray="2 2" opacity=".6"/>');
         out.push(badge(o.i, x, o.y));
       });
     });
@@ -24171,7 +24189,15 @@ function poleAsmOpen(moduleRow, moduleMode) {
         '<div class="asm-q"><input id="asmQ" type="text" placeholder="筛选杆型…" spellcheck="false" autocomplete="off"></div>' +
         '<div class="asm-picks" id="asmPicks"></div>' +
       '</div>' +
-      '<div class="asm-fig" id="asmFig"></div>' +
+      '<div class="asm-figwrap">' +
+        '<div class="asm-fig" id="asmFig"></div>' +
+        '<div class="asm-ztools" id="asmZTools">' +
+          '<button type="button" id="asmZoomOut" title="缩小（也可滚轮或双指缩放）">−</button>' +
+          '<span id="asmZoomVal">100%</span>' +
+          '<button type="button" id="asmZoomIn" title="放大（也可滚轮缩放、拖动平移）">＋</button>' +
+          '<button type="button" id="asmZoomFit" title="恢复适应窗口" style="width:auto;padding:0 7px;font-size:11px">适应</button>' +
+        '</div>' +
+      '</div>' +
       '<div class="asm-list" id="asmList"></div>' +
     '</div>' +
     '<div class="fz-wrap" id="asmFreeWrap" style="display:none"></div>' +
@@ -24188,6 +24214,65 @@ function poleAsmOpen(moduleRow, moduleMode) {
   var q = box.querySelector("#asmQ");
   var hiNow = null;
   var state = { cat: "", row: null, mode: null, view: "iso", badgeOn: true };
+
+  /* 图纸缩放/平移：滚轮缩放、拖动平移、按钮缩放与复位（查看细节用） */
+  var Z = { s: 1, tx: 0, ty: 0 };
+  var zDrag = null, zMoved = false;
+  function zSvg() { return fig.querySelector("svg"); }
+  function zApply() {
+    var svg = zSvg(); if (!svg) return;
+    svg.style.transformOrigin = "0 0";
+    svg.style.transform = "translate(" + Z.tx.toFixed(1) + "px," + Z.ty.toFixed(1) + "px) scale(" + Z.s.toFixed(3) + ")";
+    fig.classList.toggle("zoomed", Z.s > 1.001 || Math.abs(Z.tx) > 1 || Math.abs(Z.ty) > 1);
+    var zv = box.querySelector("#asmZoomVal");
+    if (zv) zv.textContent = Math.round(Z.s * 100) + "%";
+  }
+  function zReset() { Z.s = 1; Z.tx = 0; Z.ty = 0; zApply(); }
+  function zZoomAt(factor, cx0, cy0) {
+    var svg = zSvg(); if (!svg) return;
+    var fr = fig.getBoundingClientRect();
+    var ux = cx0 - fr.left - 14, uy = cy0 - fr.top - 8;
+    var s2 = Math.max(0.6, Math.min(8, Z.s * factor));
+    if (Math.abs(s2 - Z.s) < 0.0001) return;
+    var wx = (ux - Z.tx) / Z.s, wy = (uy - Z.ty) / Z.s;
+    Z.tx = ux - wx * s2; Z.ty = uy - wy * s2; Z.s = s2;
+    zApply();
+  }
+  fig.addEventListener("wheel", function (ev) {
+    if (!zSvg()) return;
+    ev.preventDefault();
+    var f = Math.exp(-ev.deltaY * 0.0016);
+    zZoomAt(f, ev.clientX, ev.clientY);
+  }, { passive: false });
+  fig.addEventListener("pointerdown", function (ev) {
+    if (ev.button !== 0 || !zSvg()) return;
+    zDrag = { x: ev.clientX, y: ev.clientY, tx: Z.tx, ty: Z.ty };
+    zMoved = false;
+    fig.classList.add("panning");
+    try { fig.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  fig.addEventListener("pointermove", function (ev) {
+    if (!zDrag) return;
+    var dx = ev.clientX - zDrag.x, dy = ev.clientY - zDrag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) zMoved = true;
+    if (zMoved) { Z.tx = zDrag.tx + dx; Z.ty = zDrag.ty + dy; zApply(); }
+  });
+  function zEndDrag(ev) {
+    if (!zDrag) return;
+    zDrag = null;
+    fig.classList.remove("panning");
+    try { fig.releasePointerCapture(ev.pointerId); } catch (e) {}
+  }
+  fig.addEventListener("pointerup", zEndDrag);
+  fig.addEventListener("pointercancel", zEndDrag);
+  fig.addEventListener("click", function (ev) {
+    if (zMoved) { ev.stopPropagation(); ev.preventDefault(); zMoved = false; }
+  }, true);
+  fig.addEventListener("dblclick", function () { zReset(); });
+  var zIn = box.querySelector("#asmZoomIn"), zOut = box.querySelector("#asmZoomOut"), zFit = box.querySelector("#asmZoomFit");
+  if (zIn) zIn.onclick = function () { var fr = fig.getBoundingClientRect(); zZoomAt(1.25, fr.left + fr.width / 2, fr.top + fr.height / 2); };
+  if (zOut) zOut.onclick = function () { var fr = fig.getBoundingClientRect(); zZoomAt(0.8, fr.left + fr.width / 2, fr.top + fr.height / 2); };
+  if (zFit) zFit.onclick = zReset;
 
   /* 两边同步高亮（事件委托，切杆型 / 切排列后不用重绑） */
   function setHi(idx, on) {
@@ -24323,7 +24408,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
     var ex = asmExtraOf(row);
     var noteNow = (ex && ex.note) ? ex.note : (lay === "single" ? (/T接/.test(it.name) ? "tap" :
       (/终端|耐张|NJ|D4D|D2D/.test(it.name) ? "end" : (/ZJ|转角/.test(it.name) ? "angle" : ""))) : "");
-    try { if (typeof ENG !== "undefined" && ENG.setBadge) ENG.setBadge(state.badgeOn === true); } catch (e) {}
+    try { if (typeof ENG !== "undefined" && ENG.setBadge) ENG.setBadge(state.badgeOn !== false); } catch (e) {}
     if (vbtnEl) { vbtnEl.textContent = state.badgeOn !== false ? "编号 开" : "编号 关"; vbtnEl.classList.toggle("on", state.badgeOn !== false); }
     fig.innerHTML = asmSvg(parts, {
       mode: (engPl && engPl.tri) ? "triangle" : "parallel",
@@ -24337,6 +24422,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
       note: noteNow
     });
     list.innerHTML = partsTableHtml(parts);
+    zReset();
   }
 
   /* 关闭按钮 */
