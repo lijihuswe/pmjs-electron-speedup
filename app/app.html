@@ -17122,7 +17122,28 @@ var ENG = (function () {
   }
   /* 全部零件编号标注：按零件类别估算所在高度，在正视图左右两侧分两列排布，
      逐个气泡带引线指向杆身对应高度带，保证明细里每一件在图上都有编号。 */
-  function partZoneY(name, kind, H) {
+  function partZoneY(name, kind, H, ctx) {
+    /* 优先用几何实际高度（横担/垫铁/撑足/撑足抱箍/螺栓/杆顶抱箍/绝缘子），
+       其余部件再退回按比例估算的高度带 */
+    if (ctx && ctx.g && ctx.armY != null) {
+      var px = ctx.g.px, topY = ctx.g.topY, armY = ctx.armY, pl = ctx.pl;
+      var bd = (pl && pl.branch2 && pl.tiers <= 1) ? 0.36 : 0.62;
+      if (kind === "topHoop") return topY + 5;
+      if (kind === "crossarm") {
+        var nArm = (ctx.count && ctx.count.crossarm) || 1;
+        if (nArm > 1 && pl) {
+          var oi = (ctx.seen && ctx.seen.crossarm) || 0;
+          var step = (pl.tierGap || 1.0) * px;
+          return Math.min(H - 12, armY + oi * step + 2.5);
+        }
+        return armY + 2.5;
+      }
+      if (kind === "pad") return armY + 4.5;
+      if (kind === "brace") return armY + 5 + 0.31 * px;
+      if (kind === "hoop") return armY + 5 + bd * px;
+      if (kind === "bolt") return armY + 2.5;
+      if (kind === "insulator") return armY - 8;
+    }
     var f = 0.42;
     if (kind === "topHoop") f = 0.10;
     else if (kind === "crossarm" || kind === "insulator" || kind === "bolt" || kind === "pad") f = 0.18;
@@ -17136,7 +17157,19 @@ var ENG = (function () {
     else if (/支架|托架|支持架|安装架|挂座/.test(name)) f = 0.36;
     return Math.max(56, Math.min(H - 12, H * f));
   }
-  function allPartBadges(pl, W, H, fit) {
+  function partAnchorAx(name, kind, ctx) {
+    if (!ctx || !ctx.g || ctx.armY == null) return null;
+    var px = ctx.g.px, armHalf = ctx.armHalf || 34;
+    if (kind === "topHoop") return 8;
+    if (kind === "crossarm") return Math.max(10, armHalf * 0.6);
+    if (kind === "pad") return 8;
+    if (kind === "brace") return Math.max(8, 0.37 * px);
+    if (kind === "hoop") return 8;
+    if (kind === "bolt") return 10;
+    if (kind === "insulator") return Math.max(8, armHalf - 9);
+    return null;
+  }
+  function allPartBadges(pl, W, H, fit, ctx) {
     if (!SHOW_BADGE || !pl || !pl.parts || !pl.parts.length) return "";
     var K = 1 / (fit || 1);   /* fit = 当前 100% 时每用户单位的屏幕像素，K 把气泡归一到固定屏幕尺寸 */
     var g0, px0;
@@ -17144,10 +17177,22 @@ var ENG = (function () {
     var armHalf = Math.max(18, Math.min(96, (pl.armLen || 2000) / 1000 * px0 / 2));
     var off = Math.min(W * 0.42, armHalf + 18 * K);
     var cx = W / 2;
+    if (!ctx) { ctx = {}; }
+    if (!ctx.g) ctx.g = g0;
+    ctx.armHalf = armHalf;
+    if (H != null) ctx.H = H;
+    var cnt = {}, seen = {};
+    for (var ci = 0; ci < pl.parts.length; ci++) {
+      var ck = (pl.parts[ci].kind || "other");
+      cnt[ck] = (cnt[ck] || 0) + 1;
+    }
+    ctx.count = cnt;
     var arr = [];
     for (var i = 0; i < pl.parts.length; i++) {
-      var p = pl.parts[i];
-      var ty = partZoneY(String(p.name || ""), p.kind || "", H);
+      var p = pl.parts[i], pk = (p.kind || "other");
+      ctx.seen = seen;
+      var ty = partZoneY(String(p.name || ""), p.kind || "", H, ctx);
+      seen[pk] = (seen[pk] || 0) + 1;
       arr.push({ i: i, ty: ty, y: ty, side: (i % 2) ? 1 : -1 });
     }
     var sides = { "-1": [], "1": [] };
@@ -17174,11 +17219,16 @@ var ENG = (function () {
       }
       list.forEach(function (o) {
         var x = cx + sd * off;
-        var x0 = x + sd * 9 * K, x1 = cx + sd * (off - 12 * K), y1 = Math.max(minY, Math.min(H - 10 * K, o.ty));
+        var axx = partAnchorAx(String((pl.parts[o.i] || {}).name || ""), (pl.parts[o.i] || {}).kind || "", ctx);
+        if (axx == null) axx = off - 15 * K;
+        axx = Math.min(axx, off - 12 * K);   /* 落点保持在气泡内侧，避免引线反向 */
+        var x0 = x - sd * 9 * K, x1 = cx + sd * axx, y1 = Math.max(minY, Math.min(H - 10 * K, o.ty));
         out.push('<line class="asm-lead" data-bx="' + n(x) + '" data-by="' + n(o.y) + '" data-sd="' + sd + '" data-k="' + K.toFixed(4) +
           '" data-x2="' + n(x1) + '" data-y2="' + n(y1) + '" x1="' + n(x0) + '" y1="' + n(o.y) +
           '" x2="' + n(x1) + '" y2="' + n(y1) + '" stroke="#1B6CC4" stroke-width="' + (0.7 * K).toFixed(3) +
           '" stroke-dasharray="' + (2 * K).toFixed(2) + ' ' + (2 * K).toFixed(2) + '" opacity=".6"/>');
+        out.push('<circle class="asm-lead-dot" cx="' + n(x1) + '" cy="' + n(y1) + '" r="' + (1.6 * K).toFixed(2) +
+          '" fill="#1B6CC4" stroke="#fff" stroke-width="' + (0.5 * K).toFixed(2) + '" opacity=".9"/>');
         out.push(badge(o.i, x, o.y, K));
       });
     });
@@ -17188,7 +17238,13 @@ var ENG = (function () {
     if (!SHOW_BADGE || !svg) return svg;
     var m = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
     if (!m) return svg;
-    var layer = allPartBadges(pl, parseFloat(m[1]), parseFloat(m[2]));
+    var ctx = null;
+    try {
+      var ma = svg.match(/data-army="([\d.]+)"/);
+      var gg = makeGeo(pl);
+      if (ma && gg) ctx = { armY: parseFloat(ma[1]), g: gg, pl: pl };
+    } catch (eC) { ctx = null; }
+    var layer = allPartBadges(pl, parseFloat(m[1]), parseFloat(m[2]), undefined, ctx);
     if (!layer) return svg;
     return svg.replace(/<\/svg>\s*$/, layer + '</svg>');
   }
@@ -20859,7 +20915,7 @@ function asmColPath(a) {
 function asmColorize(svg) {
   /* 编号气泡（.asm-badge）用品牌蓝而不是材质色，先摘出来，着色完再放回 */
   var keep = [];
-  svg = String(svg).replace(/<g class="asm-badge"[\s\S]*?<\/g>/g, function (m) {
+  svg = String(svg).replace(/<g class="asm-badge"[\s\S]*?<\/g>|<circle class="asm-lead-dot"[^>]*\/>/g, function (m) {
     keep.push(m); return "\u0001BD" + (keep.length - 1) + "\u0001";
   });
   var out = svg.replace(/<(rect|circle|ellipse|path|line)\b[^>]*\/?>/g, function (tag) {
@@ -24258,7 +24314,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
       if (isNaN(lbx) || isNaN(sd) || x2 == null) continue;
       var lk = parseFloat(l.getAttribute("data-k")); if (isNaN(lk) || !lk) lk = 1;
       var f = lk * inv;
-      l.setAttribute("x1", (lbx + sd * 9 * f).toFixed(2));
+      l.setAttribute("x1", (lbx - sd * 9 * f).toFixed(2));
       l.setAttribute("y1", lby);
       l.setAttribute("x2", x2);
       l.setAttribute("y2", y2);
