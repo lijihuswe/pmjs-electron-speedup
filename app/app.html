@@ -1349,6 +1349,27 @@
   .asm-fig .asm-part.asm-hi > *{ filter:brightness(1.15) drop-shadow(0 0 2px rgba(27,108,196,.75)); }
   .asm-fig .asm-badge.asm-hi circle{ fill:#E8590C; stroke:#A63D00; }
   .asm-fig .asm-badge.asm-hi text{ fill:#fff; }
+  .asm-fig .asm-badge.asm-grp{ cursor:pointer; }
+  .asm-fig .asm-badge.asm-grp rect{ fill:#1B6CC4; stroke:#13508F; }
+  .asm-fig .asm-badge.asm-grp:hover rect{ fill:#145DA8; }
+  .asm-fig .asm-badge.asm-grp.asm-hi rect{ fill:#E8590C; stroke:#A63D00; }
+  .asm-gtag{ display:inline-block; margin-left:4px; padding:0 5px; border-radius:4px;
+    background:#E3EEFB; color:#1B6CC4; font-size:10.5px; line-height:16px; vertical-align:1px; white-space:nowrap; }
+  .asm-gpop{ position:absolute; z-index:30; width:252px; max-height:310px; overflow:auto;
+    background:var(--v36-surface); border:1px solid var(--v36-line); border-radius:10px;
+    box-shadow:0 10px 28px rgba(15,23,42,.22); padding:8px 10px 9px; }
+  .asm-gpop-h{ display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+  .asm-gpop-h b{ font-size:12.5px; color:var(--v36-text); white-space:nowrap; }
+  .asm-gpop-h span{ font-size:10.5px; color:var(--v36-text3); flex:1 1 auto; }
+  .asm-gpop-x{ flex:0 0 auto; width:18px; height:18px; border:none; border-radius:5px; background:var(--v36-app);
+    color:var(--v36-text2); font-size:13px; line-height:1; cursor:pointer; }
+  .asm-gpop-x:hover{ color:var(--v36-brand); }
+  .asm-gpop-note{ font-size:10.5px; color:var(--v36-text3); margin-bottom:4px; }
+  .asm-gpop table{ width:100%; border-collapse:collapse; font-size:11.5px; }
+  .asm-gpop th{ text-align:left; color:var(--v36-text3); font-weight:600; padding:3px 4px;
+    border-bottom:1px solid var(--v36-line); white-space:nowrap; }
+  .asm-gpop td{ padding:3px 4px; color:var(--v36-text); border-bottom:1px dashed var(--v36-line-soft); }
+  .asm-gpop td.n{ text-align:right; font-variant-numeric:tabular-nums; }
   .asm-foot{ padding:7px 18px; border-top:1px solid var(--v36-line); color:var(--v36-text3);
     font-size:12px; line-height:1.6; flex:0 0 auto; }
   /* ================= v2.03 自由组装：零件库 · 距离标注 · 校准规则 ================= */
@@ -1890,7 +1911,7 @@ const GROUPS_KEY = "pmjs_permgroups_v1";
    网页版：没有主进程，下面这套自己算（规则与 updater.js 逐条一致）。
    ★ 网页单文件版没法改自己，只能提示"请用新文件"；EXE 才会自动更。
    ★ 发新版要同时改三处版本号（updater.js、本文件、build_html.py），每次 +0.01。 */
-const APP_VER = "2.0.2";
+const APP_VER = "2.0.3";
 const APP_BUILD = "2026-12-23";
 /* v1.35：同一份代码既要跑在 EXE 里，也要跑在浏览器里。
    更新相关的文案必须分家 —— 网页版不会自动下载，"正在获取更新包…"是假话。 */
@@ -16668,6 +16689,7 @@ try {
    只读功能，不改数据、不占权限，可沿用现有热更通道下发，不用重打安装器。
    ========================================================================== */
 var _asmEscFn = null;
+var _asmDocClickFn = null;
 var ASM_KIND_CN = { crossarm: "横担", brace: "撑足", hoop: "抱箍", topHoop: "顶套抱箍", pad: "垫铁", bolt: "螺栓", guy: "拉线", insulator: "绝缘子", other: "其它" };
 
 /* 零件名称 → 图上部件类型（顺序有讲究：先判特殊的，再判泛的）
@@ -17114,6 +17136,8 @@ var ENG = (function () {
 
   /* ---------------- 小部件 ---------------- */
   var SHOW_BADGE = true;
+  var RENDER_ACC = null;   /* 正视图渲染期间收集拉线/耐张串几何，供编号层合并标注 */
+  function accStrain(x, y, t) { if (RENDER_ACC) RENDER_ACC.strains.push({ x: x, y: y, t: t || "v" }); }
   function setBadge(on) { SHOW_BADGE = !!on; }
   function badge(i, x, y, k) {
     if (i == null || !SHOW_BADGE) return "";
@@ -17202,6 +17226,77 @@ var ENG = (function () {
     if (!pt) return null;
     return { x: pt.x, y: pt.y, side: g.side, g: gi };
   }
+  /* ---------------- 拉线 / 耐张串 合并标识 ----------------
+     拉线件（拉线抱箍/楔型线夹/钢绞线/拉紧绝缘子/UT线夹/拉线棒/拉线盘/反光套管等）
+     合并为「拉线」标识（每条实际拉线一个）；耐张串金具（耐张线夹、悬式/耐张绝缘子、
+     挂板、球头挂环、碗头/单联碗头、联板等）合并为「耐张串」标识（全杆一个）。
+     点击标识可查看该组包含的全部材料（名称/数量/单位）。 */
+  function asmStrainStrong(name) {
+    var s = String(name == null ? "" : name).replace(/\s+/g, "");
+    if (/横担/.test(s) && !/线夹|绝缘子|串/.test(s)) return false;
+    return /耐张线夹|耐张绝缘子|悬式绝缘子|耐张串|合成耐张/.test(s);
+  }
+  function asmStrainSoft(name) {
+    var s = String(name == null ? "" : name).replace(/\s+/g, "");
+    if (/横担|拉线|钢绞线/.test(s)) return false;
+    return /平行挂板|直角挂板|球头挂环|碗头挂板|单联碗头|联板|U型挂环|U型挂板|挂板|挂环|复合绝缘子|耐张/.test(s);
+  }
+  function partGroupsOf(parts) {
+    var out = [], hasStrain = false, i, nm;
+    parts = parts || [];
+    for (i = 0; i < parts.length; i++) {
+      nm = String(parts[i].name == null ? "" : parts[i].name);
+      if (asmStrainStrong(nm)) { hasStrain = true; break; }
+    }
+    for (i = 0; i < parts.length; i++) {
+      nm = String(parts[i].name == null ? "" : parts[i].name);
+      if (parts[i].kind === "guy") out.push("guy");
+      else if (asmStrainStrong(nm)) out.push("strain");
+      else if (hasStrain && asmStrainSoft(nm)) out.push("strain");
+      else out.push("");
+    }
+    return out;
+  }
+  function grpLabel(g) { return g === "guy" ? "拉线" : "耐张串"; }
+  function grpHH(k) { return 13 * k; }                       /* 胶囊半高（总高 26） */
+  function grpHW(g, k) { return ((grpLabel(g).length * 14 + 16) / 2) * k; }
+  function grpBadge(g, mem, x, y, k, n0) {
+    if (!SHOW_BADGE) return "";
+    k = k || 1;
+    var t = grpLabel(g), w = grpHW(g, k) * 2, h = grpHH(k) * 2;
+    return '<g class="asm-badge asm-grp" data-g="' + g + '" data-mem="' + mem + '" data-n="' + (n0 == null ? 1 : n0) +
+      '" data-x="' + n(x) + '" data-y="' + n(y) + '" data-k="' + k.toFixed(4) +
+      '" transform="translate(' + n(x) + ',' + n(y) + ')">' +
+      '<rect x="' + (-w / 2).toFixed(2) + '" y="' + (-h / 2).toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) +
+      '" rx="' + (13 * k).toFixed(2) + '" ry="' + (13 * k).toFixed(2) + '" fill="#1B6CC4" stroke="#13508F" stroke-width="' + (1.2 * k).toFixed(2) + '"/>' +
+      '<text y="' + (4.9 * k).toFixed(2) + '" text-anchor="middle" font-size="' + (14 * k).toFixed(2) + '" font-weight="700" fill="#fff">' + t + '</text></g>';
+  }
+  function pushFree(o, placed, W, H, K) {
+    var ox = o.bx, oy = o.by;
+    function ok(x, y) {
+      if (x < o.hw + 3 * K || x > W - o.hw - 3 * K || y < 14 * K || y > H - 14 * K) return false;
+      for (var j = 0; j < placed.length; j++) {
+        var q = placed[j];
+        if (Math.abs(x - q.x) < (o.hw + q.hw + 1.5 * K) && Math.abs(y - q.y) < 22 * K) return false;
+      }
+      return true;
+    }
+    if (ok(ox, oy)) return;
+    /* 先在初始位置附近小幅上下让位，尽量贴着目标构件 */
+    for (var t = 1; t <= 6; t++) {
+      var dy = t * 24 * K;
+      if (ok(ox, oy - dy)) { o.by = oy - dy; return; }
+      if (ok(ox, oy + dy)) { o.by = oy + dy; return; }
+    }
+    for (var t2 = 1; t2 <= 6; t2++) {
+      var dy2 = t2 * 24 * K;
+      for (var d = -1; d <= 1; d += 2) {
+        var nx = ox + d * (o.hw * 2 + 5 * K);
+        if (ok(nx, oy - dy2)) { o.bx = nx; o.by = oy - dy2; return; }
+        if (ok(nx, oy + dy2)) { o.bx = nx; o.by = oy + dy2; return; }
+      }
+    }
+  }
   function allPartBadges(pl, W, H, fit, ctx) {
     if (!SHOW_BADGE || !pl || !pl.parts || !pl.parts.length) return "";
     var K = 1 / (fit || 1);   /* fit = 当前 100% 时每用户单位的屏幕像素，K 把气泡归一到固定屏幕尺寸 */
@@ -17215,29 +17310,40 @@ var ENG = (function () {
     if (!ctx.g) ctx.g = g0;
     ctx.armHalf = armHalf;
     if (H != null) ctx.H = H;
+    var grp = partGroupsOf(pl.parts);
+    var mem = { guy: [], strain: [] };
+    for (var mg0 = 0; mg0 < grp.length; mg0++) { if (grp[mg0]) mem[grp[mg0]].push(mg0); }
+    var memStr = { guy: mem.guy.join(","), strain: mem.strain.join(",") };
+    var guyGeos = (ctx.guys || []).slice();
+    var strainGeos = (ctx.strains || []).slice();
     var cnt = {}, seen = {};
     for (var ci = 0; ci < pl.parts.length; ci++) {
       var ck = (pl.parts[ci].kind || "other");
       cnt[ck] = (cnt[ck] || 0) + 1;
     }
     ctx.count = cnt;
-    var arr = [], guyItems = [];
+    var arr = [];
     for (var i = 0; i < pl.parts.length; i++) {
+      if (grp[i]) { continue; }   /* 组员由合并标识统一代表，不再逐件编号 */
       var p = pl.parts[i], pk = (p.kind || "other");
       ctx.seen = seen;
-      var gp = guyPartAnchor(String(p.name || ""), pk, ctx);
-      if (gp) {
-        guyItems.push({ i: i, ax: gp.x, ay: gp.y, side: gp.side, gi: gp.g });
-        seen[pk] = (seen[pk] || 0) + 1;
-        continue;
-      }
       var ty = partZoneY(String(p.name || ""), p.kind || "", H, ctx);
       seen[pk] = (seen[pk] || 0) + 1;
       arr.push({ i: i, ty: ty, y: ty, side: (i % 2) ? 1 : -1 });
     }
+    /* 没有可定位几何（如台区/详图杆型）时，在编号列里放合并胶囊 */
+    if (mem.guy.length && !guyGeos.length) {
+      var gy = partZoneY("拉线", "guy", H, ctx);
+      arr.push({ i: -1, g: "guy", n: 0, ty: gy, y: gy, side: -1, mem: memStr.guy });
+    }
+    if (mem.strain.length && !strainGeos.length) {
+      var sy = partZoneY("耐张线夹", "other", H, ctx);
+      arr.push({ i: -2, g: "strain", n: 0, ty: sy, y: sy, side: 1, mem: memStr.strain });
+    }
     var sides = { "-1": [], "1": [] };
     arr.forEach(function (o) { sides[o.side].push(o); });
     var out = [];
+    var placed = [];
     var colPts = { "-1": [], "1": [] };
     [-1, 1].forEach(function (sd) {
       var list = sides[sd];
@@ -17247,20 +17353,36 @@ var ENG = (function () {
         var need = (list.length - 1) * gap;
         if (need > maxY - minY) gap = (maxY - minY) / (list.length - 1);
       }
+      function gapAt(a, b) { return gap + ((a && a.g) || (b && b.g) ? 8 * K : 0); }
       for (var k = 1; k < list.length; k++) {
-        if (list[k].y < list[k - 1].y + gap) list[k].y = list[k - 1].y + gap;
+        var gk = gapAt(list[k], list[k - 1]);
+        if (list[k].y < list[k - 1].y + gk) list[k].y = list[k - 1].y + gk;
       }
       if (list.length && list[list.length - 1].y > maxY) {
         var over = list[list.length - 1].y - maxY;
         for (var k2 = 0; k2 < list.length; k2++) list[k2].y -= over;
         for (var k3 = 0; k3 < list.length; k3++) {
           if (list[k3].y < minY) list[k3].y = minY;
-          if (k3 > 0 && list[k3].y < list[k3 - 1].y + gap) list[k3].y = list[k3 - 1].y + gap;
+          if (k3 > 0 && list[k3].y < list[k3 - 1].y + gapAt(list[k3], list[k3 - 1])) list[k3].y = list[k3 - 1].y + gapAt(list[k3], list[k3 - 1]);
         }
       }
       list.forEach(function (o) {
         var x = cx + sd * off;
-        colPts[sd].push({ x: x, y: o.y });
+        var hw = o.g ? grpHW(o.g, K) : 8.5 * K;
+        colPts[sd].push({ x: x, y: o.y, hw: hw });
+        placed.push({ x: x, y: o.y, hw: hw });
+        if (o.g) {
+          var sw = o.g === "guy" ? 22 : 30;
+          var gx1 = cx + sd * Math.max(6, off - sw * K), gy1 = Math.max(minY, Math.min(H - 10 * K, o.ty));
+          out.push('<line class="asm-lead" data-bx="' + n(x) + '" data-by="' + n(o.y) + '" data-sd="' + sd + '" data-k="' + K.toFixed(4) +
+            '" data-x2="' + n(gx1) + '" data-y2="' + n(gy1) + '" x1="' + n(x - sd * (hw + 1.5 * K)) + '" y1="' + n(o.y) +
+            '" x2="' + n(gx1) + '" y2="' + n(gy1) + '" stroke="#1B6CC4" stroke-width="' + (0.7 * K).toFixed(3) +
+            '" stroke-dasharray="' + (2 * K).toFixed(2) + ' ' + (2 * K).toFixed(2) + '" opacity=".6"/>');
+          out.push('<circle class="asm-lead-dot" cx="' + n(gx1) + '" cy="' + n(gy1) + '" r="' + (1.6 * K).toFixed(2) +
+            '" fill="#1B6CC4" stroke="#fff" stroke-width="' + (0.5 * K).toFixed(2) + '" opacity=".9"/>');
+          out.push(grpBadge(o.g, o.mem, x, o.y, K, o.n));
+          return;
+        }
         var axx = partAnchorAx(String((pl.parts[o.i] || {}).name || ""), (pl.parts[o.i] || {}).kind || "", ctx);
         if (axx == null) axx = off - 15 * K;
         axx = Math.min(axx, off - 12 * K);   /* 落点保持在气泡内侧，避免引线反向 */
@@ -17274,51 +17396,82 @@ var ENG = (function () {
         out.push(badge(o.i, x, o.y, K));
       });
     });
-    /* 拉线组装件编号：气泡贴各自构件外侧、引线直接指向构件（抱箍挂环/线夹/绝缘子/拉线棒/拉线盘） */
-    if (guyItems.length) {
+    /* 拉线合并标识：每条实际拉线一个「拉线」胶囊，指在拉线中段 */
+    if (mem.guy.length && guyGeos.length) {
+      var gItems = [];
+      guyGeos.forEach(function (g, gi) {
+        var a2 = g.arrow
+          ? { x: g.x0 + (g.x1 - g.x0) * 0.45, y: g.y0 + (g.y1 - g.y0) * 0.45 }
+          : (g.mid || g.ins || g.ring);
+        if (!a2) return;
+        gItems.push({ gi: gi, ax: a2.x, ay: a2.y, side: g.side || -1 });
+      });
       [-1, 1].forEach(function (sd) {
-        var gl = guyItems.filter(function (o) { return o.side === sd; });
+        var gl = gItems.filter(function (o) { return o.side === sd; });
         if (!gl.length) return;
-        gl.sort(function (a, b) { return a.ay - b.ay || a.i - b.i; });
-        var gapK = 20 * K, offK = 26 * K;
+        gl.sort(function (a, b) { return a.ay - b.ay || a.gi - b.gi; });
+        var hw = grpHW("guy", K);
+        var gapK = 28 * K, offK = 30 * K;
         gl.forEach(function (o) {
-          /* 气泡放在构件正上方略偏外：不压斜线，也不会被画布左缘裁掉 */
-          o.bx = o.ax + sd * offK * 0.38;
-          o.by = o.ay - offK;
-          o.bx = Math.max(18 * K, Math.min(W - 18 * K, o.bx));
-          o.by = Math.max(16 * K, Math.min(H - 16 * K, o.by));
+          o.hw = hw;
+          o.bx = o.ax + sd * offK * 0.42;
+          o.by = o.ay - offK * 0.88;
+          o.bx = Math.max(hw + 3 * K, Math.min(W - hw - 3 * K, o.bx));
+          o.by = Math.max(14 * K, Math.min(H - 14 * K, o.by));
         });
         for (var k4 = 1; k4 < gl.length; k4++) {
-          if (gl[k4].by < gl[k4 - 1].by + gapK) gl[k4].by = Math.min(H - 16 * K, gl[k4 - 1].by + gapK);
+          if (gl[k4].by < gl[k4 - 1].by + gapK) gl[k4].by = Math.min(H - 14 * K, gl[k4 - 1].by + gapK);
         }
-        /* 避开同侧普通编号列：与列气泡同高且横向很近时往下让位，再顺推一遍 */
-        for (var pass = 0; pass < 2; pass++) {
+        /* 避让同侧普通编号列 */
+        for (var pass = 0; pass < 3; pass++) {
           gl.forEach(function (o) {
             var cps = colPts[sd] || [];
             for (var t = 0; t < cps.length; t++) {
-              if (Math.abs(o.bx - cps[t].x) < 17 * K && Math.abs(o.by - cps[t].y) < 19 * K) {
-                var nx = cps[t].x + sd * 22 * K;   /* 优先让到普通列外侧，保持靠拉线 */
-                if (nx > 16 * K && nx < W - 16 * K) o.bx = nx;
-                else o.by = Math.min(H - 16 * K, cps[t].y + 19 * K);
+              if (Math.abs(o.bx - cps[t].x) < (o.hw + cps[t].hw + 1.5 * K) && Math.abs(o.by - cps[t].y) < 22 * K) {
+                var nx = cps[t].x + sd * (cps[t].hw + o.hw + 4 * K);
+                if (nx > o.hw + 3 * K && nx < W - o.hw - 3 * K) o.bx = nx;
+                else o.by = Math.min(H - 14 * K, cps[t].y + 24 * K);
               }
             }
           });
           for (var k5 = 1; k5 < gl.length; k5++) {
-            if (gl[k5].by < gl[k5 - 1].by + gapK) gl[k5].by = Math.min(H - 16 * K, gl[k5 - 1].by + gapK);
+            if (gl[k5].by < gl[k5 - 1].by + gapK) gl[k5].by = Math.min(H - 14 * K, gl[k5 - 1].by + gapK);
           }
         }
         gl.forEach(function (o) {
+          placed.push({ x: o.bx, y: o.by, hw: o.hw });
           var dx = o.ax - o.bx, dy = o.ay - o.by, dl = Math.sqrt(dx * dx + dy * dy) || 1;
-          var x0 = o.bx + dx / dl * 9 * K, y0 = o.by + dy / dl * 9 * K;
+          var ex = Math.abs(dx / dl) * o.hw + Math.abs(dy / dl) * grpHH(K) + 1.2 * K;
+          var x0 = o.bx + dx / dl * ex, y0 = o.by + dy / dl * ex;
           out.push('<line class="asm-lead" data-bx="' + n(o.bx) + '" data-by="' + n(o.by) + '" data-sd="' + o.side + '" data-k="' + K.toFixed(4) +
             '" data-x2="' + n(o.ax) + '" data-y2="' + n(o.ay) + '" x1="' + n(x0) + '" y1="' + n(y0) +
             '" x2="' + n(o.ax) + '" y2="' + n(o.ay) + '" stroke="#1B6CC4" stroke-width="' + (0.7 * K).toFixed(3) +
             '" stroke-dasharray="' + (2 * K).toFixed(2) + ' ' + (2 * K).toFixed(2) + '" opacity=".6"/>');
           out.push('<circle class="asm-lead-dot" cx="' + n(o.ax) + '" cy="' + n(o.ay) + '" r="' + (1.6 * K).toFixed(2) +
             '" fill="#1B6CC4" stroke="#fff" stroke-width="' + (0.5 * K).toFixed(2) + '" opacity=".9"/>');
-          out.push(badge(o.i, o.bx, o.by, K));
+          out.push(grpBadge("guy", memStr.guy, o.bx, o.by, K, guyGeos.length));
         });
       });
+    }
+    /* 耐张串合并标识：全杆耐张串合成一个「耐张串」胶囊，指在最高一串上 */
+    if (mem.strain.length && strainGeos.length) {
+      var sg = strainGeos.slice().sort(function (a, b) { return a.y - b.y || Math.abs(b.x - cx) - Math.abs(a.x - cx); })[0];
+      var shw = grpHW("strain", K);
+      var o2 = { bx: sg.x, by: sg.y - 30 * K, hw: shw };
+      o2.bx = Math.max(shw + 3 * K, Math.min(W - shw - 3 * K, o2.bx));
+      o2.by = Math.max(14 * K, Math.min(H - 14 * K, o2.by));
+      pushFree(o2, placed, W, H, K);
+      placed.push({ x: o2.bx, y: o2.by, hw: shw });
+      var dx2 = sg.x - o2.bx, dy2 = sg.y - o2.by, dl2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) || 1;
+      var ex2 = Math.abs(dx2 / dl2) * shw + Math.abs(dy2 / dl2) * grpHH(K) + 1.2 * K;
+      var sx0 = o2.bx + dx2 / dl2 * ex2, sy0 = o2.by + dy2 / dl2 * ex2;
+      out.push('<line class="asm-lead" data-bx="' + n(o2.bx) + '" data-by="' + n(o2.by) + '" data-sd="0" data-k="' + K.toFixed(4) +
+        '" data-x2="' + n(sg.x) + '" data-y2="' + n(sg.y) + '" x1="' + n(sx0) + '" y1="' + n(sy0) +
+        '" x2="' + n(sg.x) + '" y2="' + n(sg.y) + '" stroke="#1B6CC4" stroke-width="' + (0.7 * K).toFixed(3) +
+        '" stroke-dasharray="' + (2 * K).toFixed(2) + ' ' + (2 * K).toFixed(2) + '" opacity=".6"/>');
+      out.push('<circle class="asm-lead-dot" cx="' + n(sg.x) + '" cy="' + n(sg.y) + '" r="' + (1.6 * K).toFixed(2) +
+        '" fill="#1B6CC4" stroke="#fff" stroke-width="' + (0.5 * K).toFixed(2) + '" opacity=".9"/>');
+      out.push(grpBadge("strain", memStr.strain, o2.bx, o2.by, K, strainGeos.length));
     }
     return '<g class="asm-callouts">' + out.join("") + '</g>';
   }
@@ -17334,7 +17487,10 @@ var ENG = (function () {
       var gs = null;
       if (mg) { try { gs = JSON.parse(decodeURIComponent(mg[1])); } catch (eG0) { gs = null; } }
       var mc = svg.match(/data-cx="([\d.]+)"/);
-      if ((ma && gg) || (gs && gs.length)) ctx = { armY: ma ? parseFloat(ma[1]) : null, g: gg, pl: pl, guys: gs || [], cx: mc ? parseFloat(mc[1]) : null };
+      var ms = svg.match(/data-strains="([^"]*)"/);
+      var sts = null;
+      if (ms) { try { sts = JSON.parse(decodeURIComponent(ms[1])); } catch (eS0) { sts = null; } }
+      if ((ma && gg) || (gs && gs.length) || (sts && sts.length)) ctx = { armY: ma ? parseFloat(ma[1]) : null, g: gg, pl: pl, guys: gs || [], strains: sts || [], cx: mc ? parseFloat(mc[1]) : null };
     } catch (eC) { ctx = null; }
     var layer = allPartBadges(pl, parseFloat(m[1]), parseFloat(m[2]), undefined, ctx);
     if (!layer) return svg;
@@ -17524,6 +17680,7 @@ var ENG = (function () {
   }
   /* 小号水平耐张串（0.4kV 分支 T 接端头，沿线路方向水平伸出） */
   function miniStrainH(x, y, dir) {
+    accStrain(x + dir * 6, y + 1.6, "h");
     var s = '';
     s += ln(x, y + 1.6, x + dir * 3.4, y + 1.6, 0.9);
     s += cir(x + dir * 5.2, y + 1.6, 3.2, "#fff", 1.0) + cir(x + dir * 5.2, y + 1.6, 1.7, false, 0.8);
@@ -17539,6 +17696,7 @@ var ENG = (function () {
   /* 水平耐张串（0.4kV 分支端头 D4ZF1/6-16 与 2DAF1 出线）：
      端头挂板 + 球头挂环 + 单联碗头 + 盘形绝缘子 + 3 伞裙复合绝缘子 + 耐张线夹 + 导线（noDisc 跳过盘形） */
   function brStrainH(x, y, dir, noDisc) {
+    accStrain(x + dir * 16, y + 2.0, "h");
     var s = '', cy = y + 2.0;
     // 端头挂板
     s += rc(Math.min(x, x + dir * 1.8), cy - 3.2, 1.8, 6.4, "#fff", 0.9);
@@ -17585,6 +17743,7 @@ var ENG = (function () {
       '" fill="none" stroke="' + INK + '" stroke-width="0.95"/>';
   }
   function miniStrain(x, armY, th, withStub) {
+    accStrain(x, armY - 6, "v");
     var s = '', ringY = armY + th / 2 + 0.6;
     s += rc(x - 1.6, armY - 1.0, 3.2, 1.2, "#fff", 0.8);
     s += cir(x, ringY, 3.1, "#fff", 1.0) + cir(x, ringY, 1.6, false, 0.8);
@@ -17652,6 +17811,7 @@ var ENG = (function () {
   /* 耐张绝缘子串（按图纸正视为：横担端头大挂环 + 球头挂环 + 绝缘子 + 碗头 + 耐张线夹 + 导线）
      kind: "suspension" 悬式碟盘×2 ｜ "composite" 复合棒形 */
   function strainString(x, armY, armTh, withStub, noRing, kind) {
+    accStrain(x, armY - 8, "v");
     var th = armTh || 5;
     var s = '', y;
     if (noRing) {
@@ -17766,7 +17926,7 @@ var ENG = (function () {
     s += ln(fx, GY, bx, by, 1.7);
     s += '<g transform="translate(' + n(bx) + ',' + n(by) + ') rotate(' + n(deg) + ')">' +
       rc(-2.6, -11, 5.2, 22, "#fff", 1.0) + '</g>';
-    return { svg: s, mid: { x: ix, y: iy }, geo: {
+    var geo = {
       side: side, ay: ay, arrow: false,
       ring: { x: ringX, y: ay },
       x0: x0, y0: y0, x1: fx, y1: GY,
@@ -17776,7 +17936,9 @@ var ENG = (function () {
       ut: { x: tx, y: ty },
       rod: { x: (fx + bx) / 2, y: (GY + by) / 2 },
       disc: { x: bx, y: by }
-    } };
+    };
+    if (RENDER_ACC) RENDER_ACC.guys.push(geo);
+    return { svg: s, mid: { x: ix, y: iy }, geo: geo };
   }
 
 
@@ -17803,11 +17965,13 @@ var ENG = (function () {
       ' L' + n(bx - vx * hw) + ' ' + n(by - vy * hw) + ' Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="0.8"/>';
     // 图注“拉线”
     s += '<text x="' + n(Math.min(x0, x1) - 30) + '" y="' + n((y0 + y1) / 2 + 3) + '" font-size="7.5" fill="' + INK + '" font-family="sans-serif">拉线</text>';
-    return { svg: s, geo: {
+    var geoA = {
       side: side, ay: ay, arrow: true,
       ring: { x: px + side * (r + 2.0), y: ay },
       x0: x0, y0: y0, x1: x1, y1: y1
-    } };
+    };
+    if (RENDER_ACC) RENDER_ACC.guys.push(geoA);
+    return { svg: s, geo: geoA };
   }
 
   /* 跌落式熔断器（台区/分支开关）：安装架 + 瓷套管 + 熔丝管斜挂 */
@@ -17954,6 +18118,7 @@ var ENG = (function () {
   }
   /* 水平耐张串（支线侧）：悬式 2 片 / 复合棒式 → 耐张线夹 → 支线导线 + 验电环 */
   function hString(x, y, kind) {
+    accStrain(x + 14, y, "h");
     var s = '', L;
     if (kind === "composite") {
       s += rc(x, y - 2.2, 2.8, 4.4, "#fff", 0.85);
@@ -18433,6 +18598,7 @@ var ENG = (function () {
   /* ---------------- SW-10JK-29 双直线耐张开关杆（双杆 + 组合支架） ---------------- */
   /* 水平耐张绝缘子串（SW-10JK-25 杆顶双层横担两端横向布置，按图纸同款金具链） */
   function strainH(x0, y, dir) {
+    accStrain(x0 + dir * 12, y + 2.5, "h");
     var s = '', ym = y + 2.5, rw = 4.9;
     // 横担端头大圆环
     s += cir(x0, ym, 5.0, "#fff", 1.15) + cir(x0, ym, 2.7, false, 0.95);
@@ -19212,9 +19378,6 @@ var ENG = (function () {
     s.push('<text x="12" y="36" font-size="9" fill="' + INK + '" font-family="sans-serif">' +
       (opt.cat || "10kV") + ' · 三联杆 · 双顶双抱箍 + 对合抱箍连接 · 拉线 · 无横担/绝缘子 · 正视图</text>');
     s.push('</svg>');
-    if (guyGeos.length) {
-      try { s[0] = s[0].replace('data-cx=', 'data-guys="' + encodeURIComponent(JSON.stringify(guyGeos)) + '" data-cx='); } catch (eGG) {}
-    }
     return s.join("");
   }
 
@@ -19390,9 +19553,6 @@ var ENG = (function () {
     s.push('<text x="12" y="20" font-size="11" font-weight="700" fill="' + INK + '" font-family="sans-serif">' + tname + '</text>');
     s.push('<text x="12" y="36" font-size="9" fill="' + INK + '" font-family="sans-serif">' + (opt.cat || "10kV") + ' · 三联杆 · 柱式绝缘子×3 + 平行挂板 + 耐张串×6 + 拉线×3 · 正视图</text>');
     s.push('</svg>');
-    if (guyGeos.length) {
-      try { s[0] = s[0].replace('data-cx=', 'data-guys="' + encodeURIComponent(JSON.stringify(guyGeos)) + '" data-cx='); } catch (eGG) {}
-    }
     return s.join("");
   }
   function sideSw19(pl, opt) {
@@ -20588,9 +20748,6 @@ var ENG = (function () {
       '" font-family="sans-serif">' + tname + '</text>');
     s.push('<text x="12" y="36" font-size="9" fill="' + INK + '" font-family="sans-serif">' + meta + '</text>');
     s.push('</svg>');
-    if (guyGeos.length) {
-      try { s[0] = s[0].replace('data-army=', 'data-guys="' + encodeURIComponent(JSON.stringify(guyGeos)) + '" data-army='); } catch (eGG) {}
-    }
     return s.join("");
   }
 
@@ -20957,19 +21114,48 @@ var ENG = (function () {
   }
 
   /* ---------------- 双视图合成：正视图 + 侧视图 ---------------- */
+  function svgGetAttr(tag, name) {
+    var m = String(tag).match(new RegExp('\\s' + name + '="([^"]*)"'));
+    return m ? m[1] : "";
+  }
+  function attachAcc(svg, acc) {
+    if (!acc || !svg) return svg;
+    var a = "";
+    if (acc.guys && acc.guys.length) a += ' data-guys="' + encodeURIComponent(JSON.stringify(acc.guys)) + '"';
+    if (acc.strains && acc.strains.length) a += ' data-strains="' + encodeURIComponent(JSON.stringify(acc.strains)) + '"';
+    if (!a) return svg;
+    return svg.replace(/^<svg\b/, "<svg" + a);
+  }
   function render(parts, opt) {
     opt = opt || {};
     var pl = planOf(parts, opt);
-    if (pl.detailOnly) return withAllBadges(renderFront(parts, opt), pl);
-    var f = withAllBadges(renderFront(parts, opt), pl);
-    var m = f.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    function runFront() {
+      RENDER_ACC = { guys: [], strains: [] };
+      var out;
+      try { out = renderFront(parts, opt); } catch (eR1) { out = ""; }
+      var acc = RENDER_ACC; RENDER_ACC = null;
+      return { out: out, acc: acc };
+    }
+    var rr = runFront();
+    if (!rr.out) rr = runFront();
+    var f = attachAcc(rr.out, rr.acc);
+    if (pl.detailOnly) return withAllBadges(f, pl);
+    var f2 = withAllBadges(f, pl);
+    var m = f2.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
     var W1 = m ? parseFloat(m[1]) : 360, H1 = m ? parseFloat(m[2]) : 700;
-    var inner = f.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    var openTag = (f2.match(/^<svg[^>]*>/) || [""])[0];
+    var dCx = svgGetAttr(openTag, "data-cx"), dArmy = svgGetAttr(openTag, "data-army"),
+        dGuys = svgGetAttr(openTag, "data-guys"), dStrains = svgGetAttr(openTag, "data-strains");
+    var inner = f2.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
     var sd = renderSide(pl, opt);
     var W2 = sd.W, gap = 8;
     var W = W1 + gap + W2;
     var s = '';
-    s += '<svg viewBox="0 0 ' + n(W) + ' ' + H1 + '" data-cx="' + n(W1 / 2) + '" xmlns="http://www.w3.org/2000/svg" role="img">';
+    s += '<svg viewBox="0 0 ' + n(W) + ' ' + H1 + '" data-cx="' + (dCx || n(W1 / 2)) + '"' +
+      (dArmy ? ' data-army="' + dArmy + '"' : '') +
+      (dGuys ? ' data-guys="' + dGuys + '"' : '') +
+      (dStrains ? ' data-strains="' + dStrains + '"' : '') +
+      ' xmlns="http://www.w3.org/2000/svg" role="img">';
     s += '<rect x="0" y="0" width="' + n(W) + '" height="' + H1 + '" fill="#fff"/>';
     s += '<g>' + inner + '</g>';
     s += '<line x1="' + n(W1 + gap / 2) + '" y1="6" x2="' + n(W1 + gap / 2) + '" y2="' + n(H1 - 6) + '" stroke="#c9cfd8" stroke-width="1" stroke-dasharray="3 3"/>';
@@ -20978,7 +21164,7 @@ var ENG = (function () {
     return s;
   }
 
-  return { planOf: planOf, render: render, makeGeo: makeGeo, setBadge: setBadge, allPartBadges: allPartBadges };
+  return { planOf: planOf, render: render, makeGeo: makeGeo, setBadge: setBadge, allPartBadges: allPartBadges, partGroupsOf: partGroupsOf };
 })();
 
 /* ===== 装配引擎 END ===== */
@@ -21040,7 +21226,7 @@ function asmColPath(a) {
 function asmColorize(svg) {
   /* 编号气泡（.asm-badge）用品牌蓝而不是材质色，先摘出来，着色完再放回 */
   var keep = [];
-  svg = String(svg).replace(/<g class="asm-badge"[\s\S]*?<\/g>|<circle class="asm-lead-dot"[^>]*\/>/g, function (m) {
+  svg = String(svg).replace(/<g class="asm-badge[^"]*"[\s\S]*?<\/g>|<circle class="asm-lead-dot"[^>]*\/>/g, function (m) {
     keep.push(m); return "\u0001BD" + (keep.length - 1) + "\u0001";
   });
   var out = svg.replace(/<(rect|circle|ellipse|path|line)\b[^>]*\/?>/g, function (tag) {
@@ -24393,7 +24579,7 @@ function poleAsmOpen(moduleRow, moduleMode) {
       '<div class="asm-list" id="asmList"></div>' +
     '</div>' +
     '<div class="fz-wrap" id="asmFreeWrap" style="display:none"></div>' +
-    '<div class="asm-foot" id="asmFoot">左侧先选大类（10kV / 380V / 220V），再按结构分组选杆型：10kV 单杆杆型分「平行排列」「三角形排列」；另有双杆、三联杆、双回单杆、电缆引下（下杆 · 经隔离开关）、台区标准化改造（双杆柱上变压器）、低压出线、其它部件；下方「图纸典图」分组补充通用典图里的方杆、双回单杆 / 双杆、单回双杆与分支开关杆；★「农网典设图纸 SW 系列」按《农网架空配电线路典设图纸20231225》材料表重建（SW-10JK 10kV / SW-DYJK 低压）。380V / 220V 分四线 / 二线杆型、电缆上杆、T 接、户表墙装 / 下户。材质配色 2D 正视图（纯平涂，无立体/轴测效果）：混凝土电杆浅灰、镀锌钢件钢蓝灰、金具深钢灰、瓷绝缘子赭棕、设备箱体蓝灰、导线/电缆深炭灰。蓝色圆号 = 右侧明细序号，移到图上零件或明细行两边同步高亮。蓝色细线为导线走向示意；深灰虚线为拉线；变压器、隔离开关、断路器、避雷器、跌落式熔断器、PT 箱 / FTU、JP 柜、电缆等设备为浅色示意件，不属于铁附件清单。</div>';
+    '<div class="asm-foot" id="asmFoot">左侧先选大类（10kV / 380V / 220V），再按结构分组选杆型：10kV 单杆杆型分「平行排列」「三角形排列」；另有双杆、三联杆、双回单杆、电缆引下（下杆 · 经隔离开关）、台区标准化改造（双杆柱上变压器）、低压出线、其它部件；下方「图纸典图」分组补充通用典图里的方杆、双回单杆 / 双杆、单回双杆与分支开关杆；★「农网典设图纸 SW 系列」按《农网架空配电线路典设图纸20231225》材料表重建（SW-10JK 10kV / SW-DYJK 低压）。380V / 220V 分四线 / 二线杆型、电缆上杆、T 接、户表墙装 / 下户。材质配色 2D 正视图（纯平涂，无立体/轴测效果）：混凝土电杆浅灰、镀锌钢件钢蓝灰、金具深钢灰、瓷绝缘子赭棕、设备箱体蓝灰、导线/电缆深炭灰。蓝色圆号 = 右侧明细序号，移到图上零件或明细行两边同步高亮；拉线与耐张串的零件已合并为蓝色胶囊标识「拉线」「耐张串」，点击胶囊（或右侧明细里的蓝色组标签）可展开查看该组包含的全部材料。蓝色细线为导线走向示意；深灰虚线为拉线；变压器、隔离开关、断路器、避雷器、跌落式熔断器、PT 箱 / FTU、JP 柜、电缆等设备为浅色示意件，不属于铁附件清单。</div>';
 
   var box = modal(html);
   box.classList.add("asm-modal");
@@ -24405,6 +24591,8 @@ function poleAsmOpen(moduleRow, moduleMode) {
   var tabsBox = box.querySelector("#asmTabs");
   var q = box.querySelector("#asmQ");
   var hiNow = null;
+  var curParts = [];
+  var gpop = null;
   var state = { cat: "", row: null, mode: null, view: "iso", badgeOn: true };
 
   /* 图纸缩放/平移：改 SVG 的 viewBox 做矢量缩放（每次重绘矢量，放大不模糊）。
@@ -24526,6 +24714,31 @@ function poleAsmOpen(moduleRow, moduleMode) {
   fig.addEventListener("click", function (ev) {
     if (zMoved) { ev.stopPropagation(); ev.preventDefault(); zMoved = false; }
   }, true);
+  fig.addEventListener("click", function (ev) {
+    var hit = null;
+    try { hit = document.elementFromPoint(ev.clientX, ev.clientY); } catch (eH) {}
+    var gb = (hit && hit.closest) ? hit.closest(".asm-badge.asm-grp") : null;
+    if (!gb && ev.target && ev.target.closest) gb = ev.target.closest(".asm-badge.asm-grp");
+    if (!gb) return;
+    ev.stopPropagation();
+    openPop(gb);
+  });
+  if (_asmDocClickFn) { try { document.removeEventListener("click", _asmDocClickFn, true); } catch (eDC) {} }
+  _asmDocClickFn = function (ev) {
+    if (!gpop) return;
+    var t = ev.target;
+    if (t && t.closest && (t.closest(".asm-gpop") || t.closest(".asm-gtag") || t.closest(".asm-badge.asm-grp"))) return;
+    closePop();
+  };
+  document.addEventListener("click", _asmDocClickFn, true);
+  /* 点明细表里的组标签也能打开材料清单 */
+  list.addEventListener("click", function (ev) {
+    var gt = (ev.target && ev.target.closest) ? ev.target.closest(".asm-gtag") : null;
+    if (!gt) return;
+    var mem = gt.getAttribute("data-mem"), g = gt.getAttribute("data-g");
+    var gb = box.querySelector('.asm-badge.asm-grp[data-g="' + g + '"][data-mem="' + mem + '"]');
+    if (gb) openPop(gb);
+  });
   fig.addEventListener("dblclick", function () { zReset(); });
   var zIn = box.querySelector("#asmZoomIn"), zOut = box.querySelector("#asmZoomOut"), zFit = box.querySelector("#asmZoomFit");
   function zMid() { var r = fig.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -24540,14 +24753,79 @@ function poleAsmOpen(moduleRow, moduleMode) {
       if (els[t].classList) els[t].classList.toggle("asm-hi", !!on);
     }
   }
+  function setHiMem(mem, on) {
+    var list = String(mem).split(",");
+    for (var i = 0; i < list.length; i++) setHi(list[i], on);
+    var gs = box.querySelectorAll('.asm-badge.asm-grp[data-mem="' + mem + '"]');
+    for (var j = 0; j < gs.length; j++) if (gs[j].classList) gs[j].classList.toggle("asm-hi", !!on);
+  }
+  function setHiKey(key, on) {
+    if (key == null) return;
+    if (key.slice(0, 2) === "m:") setHiMem(key.slice(2), on);
+    else if (key.slice(0, 2) === "i:") setHi(key.slice(2), on);
+  }
+  function closePop() {
+    if (gpop && gpop.parentNode) gpop.parentNode.removeChild(gpop);
+    gpop = null;
+  }
+  function openPop(gb) {
+    closePop();
+    if (!gb) return;
+    var g = gb.getAttribute("data-g");
+    var mem = String(gb.getAttribute("data-mem") || "").split(",");
+    var nAttr = gb.getAttribute("data-n");
+    var n = (nAttr == null || nAttr === "") ? 1 : (parseInt(nAttr, 10) || 0);
+    var rows = [];
+    for (var i = 0; i < mem.length; i++) {
+      var ix = +mem[i], p = curParts[ix];
+      if (!p) continue;
+      rows.push('<tr><td>' + (ix + 1) + '</td><td>' + esc(p.name) + '</td>' +
+        '<td class="n">' + esc(fmt(p.qty)) + '</td><td>' + esc(p.unit || "") + '</td></tr>');
+    }
+    var title = g === "guy" ? "拉线组装件" : "耐张串";
+    var subTxt = (n > 0 ? ((g === "guy" ? "本杆 " + n + " 组" : "本杆 " + n + " 串") + " · ") : "") + "共 " + rows.length + " 项材料";
+    gpop = document.createElement("div");
+    gpop.className = "asm-gpop";
+    gpop.innerHTML =
+      '<div class="asm-gpop-h"><b>' + title + '</b><span>' + subTxt + '</span>' +
+      '<button type="button" class="asm-gpop-x" title="关闭">×</button></div>' +
+      '<div class="asm-gpop-note">数量为全杆合计</div>' +
+      '<table><thead><tr><th style="width:30px">序号</th><th>材料名称</th>' +
+      '<th style="width:42px;text-align:right">数量</th><th style="width:30px">单位</th></tr></thead>' +
+      '<tbody>' + rows.join("") + '</tbody></table>';
+    var wrap = fig.parentNode;
+    wrap.appendChild(gpop);
+    var gr = gb.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    var pw = gpop.offsetWidth || 252, ph = gpop.offsetHeight || 200;
+    var left = gr.right - wr.left + 8;
+    if (left + pw > wr.width - 4) left = gr.left - wr.left - pw - 8;
+    if (left < 4) left = 4;
+    var top = gr.top - wr.top - 6;
+    if (top + ph > wr.height - 6) top = wr.height - ph - 6;
+    if (top < 4) top = 4;
+    gpop.style.left = Math.round(left) + "px";
+    gpop.style.top = Math.round(top) + "px";
+    gpop.querySelector(".asm-gpop-x").onclick = function () { closePop(); };
+    if (hiNow != null) setHiKey(hiNow, false);
+    hiNow = "m:" + mem.join(",");
+    setHiKey(hiNow, true);
+  }
 
   function partsTableHtml(parts) {
     var rows = [];
+    var gp = (typeof ENG !== "undefined" && ENG && ENG.partGroupsOf) ? ENG.partGroupsOf(parts) : [];
+    var memStr = {};
+    for (var q = 0; q < gp.length; q++) {
+      if (gp[q]) memStr[gp[q]] = (memStr[gp[q]] ? memStr[gp[q]] + "," : "") + q;
+    }
     for (var j = 0; j < parts.length; j++) {
-      var p = parts[j];
-      rows.push('<tr data-i="' + j + '">' +
+      var p = parts[j], g = gp[j] || "";
+      var tag = g
+        ? '<span class="asm-gtag" data-g="' + g + '" data-mem="' + memStr[g] + '" title="已合并为图上「' + (g === "guy" ? "拉线" : "耐张串") + '」标识，点击查看包含材料">' + (g === "guy" ? "拉线" : "耐张串") + '</span>'
+        : '<span class="asm-kind">' + (ASM_KIND_CN[p.kind] || "其它") + '</span>';
+      rows.push('<tr data-i="' + j + '"' + (g ? ' data-g="' + g + '" data-mem="' + memStr[g] + '"' : '') + '>' +
         '<td><span class="asm-no">' + (j + 1) + '</span></td>' +
-        '<td>' + esc(p.name) + ' <span class="asm-kind">' + (ASM_KIND_CN[p.kind] || "其它") + '</span></td>' +
+        '<td>' + esc(p.name) + ' ' + tag + '</td>' +
         '<td class="asm-num">' + esc(fmt(p.qty)) + '</td>' +
         '<td>' + esc(p.unit || "") + '</td>' +
         '<td class="asm-num">' + (p.single == null ? "—" : esc(fmt(p.single))) + '</td>' +
@@ -24643,6 +24921,9 @@ function poleAsmOpen(moduleRow, moduleMode) {
     markSel();
 
     var parts = asmPartsOf(row);
+    curParts = parts;
+    closePop();
+    if (hiNow != null) { setHiKey(hiNow, false); hiNow = null; }
     /* 排列方式（三角/水平）完全按图纸与材料表自动判定，不再由界面切换 */
     var engPl = null;
     try {
@@ -24739,19 +25020,21 @@ function poleAsmOpen(moduleRow, moduleMode) {
   var body = box.querySelector(".asm-body");
   if (body) {
     body.addEventListener("mouseover", function (ev) {
-      var el = (ev.target && ev.target.closest) ? ev.target.closest("[data-i]") : null;
-      var idx = el ? el.getAttribute("data-i") : null;
-      if (idx === hiNow) return;
-      if (hiNow != null) setHi(hiNow, false);
-      hiNow = idx;
-      if (idx != null) {
-        setHi(idx, true);
-        var tr = list.querySelector('tr[data-i="' + idx + '"]');
+      var el = (ev.target && ev.target.closest) ? ev.target.closest("[data-mem],[data-i]") : null;
+      var key = null;
+      if (el) key = el.hasAttribute("data-mem") ? ("m:" + el.getAttribute("data-mem")) : ("i:" + el.getAttribute("data-i"));
+      if (key === hiNow) return;
+      if (hiNow != null) setHiKey(hiNow, false);
+      hiNow = key;
+      if (key != null) {
+        setHiKey(key, true);
+        var first = key.slice(2).split(",")[0];
+        var tr = list.querySelector('tr[data-i="' + first + '"]');
         if (tr && tr.scrollIntoView) { try { tr.scrollIntoView({ block: "nearest" }); } catch (e) {} }
       }
     });
     body.addEventListener("mouseleave", function () {
-      if (hiNow != null) setHi(hiNow, false);
+      if (hiNow != null) setHiKey(hiNow, false);
       hiNow = null;
     });
   }
@@ -24759,7 +25042,10 @@ function poleAsmOpen(moduleRow, moduleMode) {
   /* Esc 关闭（每次打开只保留一个监听，旧的先摘掉） */
   if (_asmEscFn) { try { document.removeEventListener("keydown", _asmEscFn, true); } catch (e) {} }
   _asmEscFn = function (ev) {
-    if (ev.key === "Escape" && document.querySelector(".asm-modal")) closeModal();
+    if (ev.key !== "Escape") return;
+    if (!document.querySelector(".asm-modal")) return;
+    if (gpop) { closePop(); return; }
+    closeModal();
   };
   document.addEventListener("keydown", _asmEscFn, true);
 
