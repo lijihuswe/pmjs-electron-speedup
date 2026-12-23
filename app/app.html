@@ -1890,8 +1890,8 @@ const GROUPS_KEY = "pmjs_permgroups_v1";
    网页版：没有主进程，下面这套自己算（规则与 updater.js 逐条一致）。
    ★ 网页单文件版没法改自己，只能提示"请用新文件"；EXE 才会自动更。
    ★ 发新版要同时改三处版本号（updater.js、本文件、build_html.py），每次 +0.01。 */
-const APP_VER = "2.0.1";
-const APP_BUILD = "2026-12-22";
+const APP_VER = "2.0.2";
+const APP_BUILD = "2026-12-23";
 /* v1.35：同一份代码既要跑在 EXE 里，也要跑在浏览器里。
    更新相关的文案必须分家 —— 网页版不会自动下载，"正在获取更新包…"是假话。 */
 const IS_EXE = !!(window.pmjsNative && window.pmjsNative.isElectron);
@@ -16675,8 +16675,11 @@ var ASM_KIND_CN = { crossarm: "横担", brace: "撑足", hoop: "抱箍", topHoop
    单独归为 topHoop，区别于普通横担抱箍/拉线抱箍；平行排列没有顶套抱箍。 */
 function asmKindOf(name) {
   var s = String(name == null ? "" : name).replace(/\s+/g, "");
+  /* 拉线组装件：拉线抱箍/拉线棒/拉线盘/拉线(拉紧)绝缘子/钢绞线/楔型(楔形)线夹/UT线夹；
+     耐张线夹、设备线夹、并沟线夹等导线金具不属于拉线，归「其它」，避免被当成拉线标注 */
+  if (/拉线绝缘子|拉紧绝缘子/.test(s)) return "guy";
+  if (/拉线|钢绞线|花篮|延长环|UT型|UT线夹|楔型线夹|楔形线夹/.test(s)) return "guy";
   if (/绝缘子|瓷瓶|瓷横担/.test(s)) return "insulator";
-  if (/拉线|钢绞线|拉线盘|拉线棒|线夹|花篮|延长环|UT型/.test(s)) return "guy";
   if (/顶抱|顶套|顶.*抱箍|抱箍.*顶|单杆双顶/.test(s)) return "topHoop";
   if (/抱箍|抱铁|卡箍/.test(s)) return "hoop";
   if (/横担/.test(s)) return "crossarm";
@@ -17169,14 +17172,45 @@ var ENG = (function () {
     if (kind === "insulator") return Math.max(8, armHalf - 9);
     return null;
   }
+  /* 拉线组装件 → 图上 drawGuy 实际绘制的构件定位（renderFront 把各组拉线几何写入 data-guys）：
+     拉线抱箍→挂环、楔型线夹→上端、钢绞线→斜线中段、拉紧绝缘子→中段绝缘子、UT 线夹→下部、
+     拉线棒→地面下、拉线盘→盘位；同一构件多件时按顺序分到各组拉线 */
+  function guyPartAnchor(name, kind, ctx) {
+    if (!ctx || !ctx.guys || !ctx.guys.length) return null;
+    var s = String(name || "").replace(/\s+/g, "");
+    if (!/拉线|钢绞线|UT型|UT线|楔型|楔形|拉紧绝缘子|延长环|花篮/.test(s)) return null;
+    var key = "mid";
+    if (/拉线盘/.test(s)) key = "disc";
+    else if (/拉线棒/.test(s)) key = "rod";
+    else if (/UT型|UT线|UT线夹/i.test(s)) key = "ut";
+    else if (/绝缘子/.test(s)) key = "ins";
+    else if (/楔型|楔形/.test(s)) key = "wedge";
+    else if (/抱箍|挂环|延长环|花篮|卡子|拉线卡/.test(s)) key = "ring";
+    else if (/钢绞线/.test(s)) key = "mid";
+    var gs = ctx.guys;
+    var u = ctx.guyUsed || (ctx.guyUsed = {});
+    var n0 = u[key] || 0; u[key] = n0 + 1;
+    var gi = n0 % gs.length, g = gs[gi];
+    if (!g) return null;
+    var pt = null;
+    if (g.arrow) {
+      var fr = key === "ring" ? 0.02 : key === "wedge" ? 0.10 : key === "mid" ? 0.32 : key === "ins" ? 0.56 : key === "ut" ? 0.78 : key === "rod" ? 0.88 : 0.95;
+      pt = { x: g.x0 + (g.x1 - g.x0) * fr, y: g.y0 + (g.y1 - g.y0) * fr };
+    } else {
+      pt = g[key] || null;
+    }
+    if (!pt) return null;
+    return { x: pt.x, y: pt.y, side: g.side, g: gi };
+  }
   function allPartBadges(pl, W, H, fit, ctx) {
     if (!SHOW_BADGE || !pl || !pl.parts || !pl.parts.length) return "";
     var K = 1 / (fit || 1);   /* fit = 当前 100% 时每用户单位的屏幕像素，K 把气泡归一到固定屏幕尺寸 */
     var g0, px0;
     try { g0 = makeGeo(pl); px0 = g0.px; } catch (e0) { px0 = 34; }
     var armHalf = Math.max(18, Math.min(96, (pl.armLen || 2000) / 1000 * px0 / 2));
-    var off = Math.min(W * 0.42, armHalf + 18 * K);
-    var cx = W / 2;
+    var off = Math.min(W * 0.42, armHalf + 26 * K);
+    /* 编号两列以杆心（data-cx）为准：拉线会把画布一侧拉宽，用画布中点会让两列偏离杆身压到拉线上 */
+    var cx = (ctx && ctx.cx != null) ? ctx.cx : W / 2;
     if (!ctx) { ctx = {}; }
     if (!ctx.g) ctx.g = g0;
     ctx.armHalf = armHalf;
@@ -17187,10 +17221,16 @@ var ENG = (function () {
       cnt[ck] = (cnt[ck] || 0) + 1;
     }
     ctx.count = cnt;
-    var arr = [];
+    var arr = [], guyItems = [];
     for (var i = 0; i < pl.parts.length; i++) {
       var p = pl.parts[i], pk = (p.kind || "other");
       ctx.seen = seen;
+      var gp = guyPartAnchor(String(p.name || ""), pk, ctx);
+      if (gp) {
+        guyItems.push({ i: i, ax: gp.x, ay: gp.y, side: gp.side, gi: gp.g });
+        seen[pk] = (seen[pk] || 0) + 1;
+        continue;
+      }
       var ty = partZoneY(String(p.name || ""), p.kind || "", H, ctx);
       seen[pk] = (seen[pk] || 0) + 1;
       arr.push({ i: i, ty: ty, y: ty, side: (i % 2) ? 1 : -1 });
@@ -17198,6 +17238,7 @@ var ENG = (function () {
     var sides = { "-1": [], "1": [] };
     arr.forEach(function (o) { sides[o.side].push(o); });
     var out = [];
+    var colPts = { "-1": [], "1": [] };
     [-1, 1].forEach(function (sd) {
       var list = sides[sd];
       list.sort(function (a, b) { return a.y - b.y || a.i - b.i; });
@@ -17219,6 +17260,7 @@ var ENG = (function () {
       }
       list.forEach(function (o) {
         var x = cx + sd * off;
+        colPts[sd].push({ x: x, y: o.y });
         var axx = partAnchorAx(String((pl.parts[o.i] || {}).name || ""), (pl.parts[o.i] || {}).kind || "", ctx);
         if (axx == null) axx = off - 15 * K;
         axx = Math.min(axx, off - 12 * K);   /* 落点保持在气泡内侧，避免引线反向 */
@@ -17232,6 +17274,52 @@ var ENG = (function () {
         out.push(badge(o.i, x, o.y, K));
       });
     });
+    /* 拉线组装件编号：气泡贴各自构件外侧、引线直接指向构件（抱箍挂环/线夹/绝缘子/拉线棒/拉线盘） */
+    if (guyItems.length) {
+      [-1, 1].forEach(function (sd) {
+        var gl = guyItems.filter(function (o) { return o.side === sd; });
+        if (!gl.length) return;
+        gl.sort(function (a, b) { return a.ay - b.ay || a.i - b.i; });
+        var gapK = 20 * K, offK = 26 * K;
+        gl.forEach(function (o) {
+          /* 气泡放在构件正上方略偏外：不压斜线，也不会被画布左缘裁掉 */
+          o.bx = o.ax + sd * offK * 0.38;
+          o.by = o.ay - offK;
+          o.bx = Math.max(18 * K, Math.min(W - 18 * K, o.bx));
+          o.by = Math.max(16 * K, Math.min(H - 16 * K, o.by));
+        });
+        for (var k4 = 1; k4 < gl.length; k4++) {
+          if (gl[k4].by < gl[k4 - 1].by + gapK) gl[k4].by = Math.min(H - 16 * K, gl[k4 - 1].by + gapK);
+        }
+        /* 避开同侧普通编号列：与列气泡同高且横向很近时往下让位，再顺推一遍 */
+        for (var pass = 0; pass < 2; pass++) {
+          gl.forEach(function (o) {
+            var cps = colPts[sd] || [];
+            for (var t = 0; t < cps.length; t++) {
+              if (Math.abs(o.bx - cps[t].x) < 17 * K && Math.abs(o.by - cps[t].y) < 19 * K) {
+                var nx = cps[t].x + sd * 22 * K;   /* 优先让到普通列外侧，保持靠拉线 */
+                if (nx > 16 * K && nx < W - 16 * K) o.bx = nx;
+                else o.by = Math.min(H - 16 * K, cps[t].y + 19 * K);
+              }
+            }
+          });
+          for (var k5 = 1; k5 < gl.length; k5++) {
+            if (gl[k5].by < gl[k5 - 1].by + gapK) gl[k5].by = Math.min(H - 16 * K, gl[k5 - 1].by + gapK);
+          }
+        }
+        gl.forEach(function (o) {
+          var dx = o.ax - o.bx, dy = o.ay - o.by, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+          var x0 = o.bx + dx / dl * 9 * K, y0 = o.by + dy / dl * 9 * K;
+          out.push('<line class="asm-lead" data-bx="' + n(o.bx) + '" data-by="' + n(o.by) + '" data-sd="' + o.side + '" data-k="' + K.toFixed(4) +
+            '" data-x2="' + n(o.ax) + '" data-y2="' + n(o.ay) + '" x1="' + n(x0) + '" y1="' + n(y0) +
+            '" x2="' + n(o.ax) + '" y2="' + n(o.ay) + '" stroke="#1B6CC4" stroke-width="' + (0.7 * K).toFixed(3) +
+            '" stroke-dasharray="' + (2 * K).toFixed(2) + ' ' + (2 * K).toFixed(2) + '" opacity=".6"/>');
+          out.push('<circle class="asm-lead-dot" cx="' + n(o.ax) + '" cy="' + n(o.ay) + '" r="' + (1.6 * K).toFixed(2) +
+            '" fill="#1B6CC4" stroke="#fff" stroke-width="' + (0.5 * K).toFixed(2) + '" opacity=".9"/>');
+          out.push(badge(o.i, o.bx, o.by, K));
+        });
+      });
+    }
     return '<g class="asm-callouts">' + out.join("") + '</g>';
   }
   function withAllBadges(svg, pl) {
@@ -17241,8 +17329,12 @@ var ENG = (function () {
     var ctx = null;
     try {
       var ma = svg.match(/data-army="([\d.]+)"/);
+      var mg = svg.match(/data-guys="([^"]*)"/);
       var gg = makeGeo(pl);
-      if (ma && gg) ctx = { armY: parseFloat(ma[1]), g: gg, pl: pl };
+      var gs = null;
+      if (mg) { try { gs = JSON.parse(decodeURIComponent(mg[1])); } catch (eG0) { gs = null; } }
+      var mc = svg.match(/data-cx="([\d.]+)"/);
+      if ((ma && gg) || (gs && gs.length)) ctx = { armY: ma ? parseFloat(ma[1]) : null, g: gg, pl: pl, guys: gs || [], cx: mc ? parseFloat(mc[1]) : null };
     } catch (eC) { ctx = null; }
     var layer = allPartBadges(pl, parseFloat(m[1]), parseFloat(m[2]), undefined, ctx);
     if (!layer) return svg;
@@ -17674,7 +17766,17 @@ var ENG = (function () {
     s += ln(fx, GY, bx, by, 1.7);
     s += '<g transform="translate(' + n(bx) + ',' + n(by) + ') rotate(' + n(deg) + ')">' +
       rc(-2.6, -11, 5.2, 22, "#fff", 1.0) + '</g>';
-    return { svg: s, mid: { x: ix, y: iy } };
+    return { svg: s, mid: { x: ix, y: iy }, geo: {
+      side: side, ay: ay, arrow: false,
+      ring: { x: ringX, y: ay },
+      x0: x0, y0: y0, x1: fx, y1: GY,
+      wedge: { x: x0 + ux * 9, y: y0 + uy * 9 },
+      mid: { x: x0 + ux * L * 0.30, y: y0 + uy * L * 0.30 },
+      ins: { x: ix, y: iy },
+      ut: { x: tx, y: ty },
+      rod: { x: (fx + bx) / 2, y: (GY + by) / 2 },
+      disc: { x: bx, y: by }
+    } };
   }
 
 
@@ -17701,7 +17803,11 @@ var ENG = (function () {
       ' L' + n(bx - vx * hw) + ' ' + n(by - vy * hw) + ' Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="0.8"/>';
     // 图注“拉线”
     s += '<text x="' + n(Math.min(x0, x1) - 30) + '" y="' + n((y0 + y1) / 2 + 3) + '" font-size="7.5" fill="' + INK + '" font-family="sans-serif">拉线</text>';
-    return s;
+    return { svg: s, geo: {
+      side: side, ay: ay, arrow: true,
+      ring: { x: px + side * (r + 2.0), y: ay },
+      x0: x0, y0: y0, x1: x1, y1: y1
+    } };
   }
 
   /* 跌落式熔断器（台区/分支开关）：安装架 + 瓷套管 + 熔丝管斜挂 */
@@ -19093,8 +19199,11 @@ var ENG = (function () {
       { i: 0, sd: -1, ang: 45, y: guyY },
       { i: 2, sd: 1, ang: 45, y: guyY }
     ];
+    var guyGeos = [];
     guyList.forEach(function (gt) {
-      s.push(drawGuy(g, poleXs[gt.i], gt.y, gt.sd, gt.ang, W).svg);
+      var gr = drawGuy(g, poleXs[gt.i], gt.y, gt.sd, gt.ang, W);
+      s.push(gr.svg);
+      if (gr.geo) guyGeos.push(gr.geo);
     });
 
     // 标题
@@ -19103,6 +19212,9 @@ var ENG = (function () {
     s.push('<text x="12" y="36" font-size="9" fill="' + INK + '" font-family="sans-serif">' +
       (opt.cat || "10kV") + ' · 三联杆 · 双顶双抱箍 + 对合抱箍连接 · 拉线 · 无横担/绝缘子 · 正视图</text>');
     s.push('</svg>');
+    if (guyGeos.length) {
+      try { s[0] = s[0].replace('data-cx=', 'data-guys="' + encodeURIComponent(JSON.stringify(guyGeos)) + '" data-cx='); } catch (eGG) {}
+    }
     return s.join("");
   }
 
@@ -19268,13 +19380,19 @@ var ENG = (function () {
       });
     });
     // 3 组拉线（每杆 1 组，同向 45°）
+    var guyGeos = [];
     poleXs.forEach(function (x, i) {
-      s.push(drawGuy(g, x, g.topY + 0.95 * px + i * 2, -1, 45, W).svg);
+      var gr = drawGuy(g, x, g.topY + 0.95 * px + i * 2, -1, 45, W);
+      s.push(gr.svg);
+      if (gr.geo) guyGeos.push(gr.geo);
     });
     var tname = pl.name.replace(/[<>&"]/g, "");
     s.push('<text x="12" y="20" font-size="11" font-weight="700" fill="' + INK + '" font-family="sans-serif">' + tname + '</text>');
     s.push('<text x="12" y="36" font-size="9" fill="' + INK + '" font-family="sans-serif">' + (opt.cat || "10kV") + ' · 三联杆 · 柱式绝缘子×3 + 平行挂板 + 耐张串×6 + 拉线×3 · 正视图</text>');
     s.push('</svg>');
+    if (guyGeos.length) {
+      try { s[0] = s[0].replace('data-cx=', 'data-guys="' + encodeURIComponent(JSON.stringify(guyGeos)) + '" data-cx='); } catch (eGG) {}
+    }
     return s.join("");
   }
   function sideSw19(pl, opt) {
@@ -19892,7 +20010,7 @@ var ENG = (function () {
       var po = poleOff[gt.pi];
       var gDrop = gt.arrow ? gt.drop : (GY - gt.ay);
       var run = gDrop / Math.tan(gt.ang * Math.PI / 180);
-      var ext = 6 + run + (gt.arrow ? 48 : 18);   // 方向箭头：留出箭头与“拉线”图注空间
+      var ext = 6 + run + (gt.arrow ? 48 : 46);   // 方向箭头留箭头与图注；落地拉线留出拉线棒/盘 + 编号空间
       if (gt.side < 0) leftExt = Math.max(leftExt, -po + ext);
       else rightExt = Math.max(rightExt, po + ext);
     });
@@ -20245,13 +20363,17 @@ var ENG = (function () {
 
     // 拉线
     var guyMid = null;
+    var guyGeos = [];
     guys.forEach(function (gt) {
       if (gt.arrow) {
-        s.push(drawGuyArrow(g, poleXs[gt.pi], gt.ay, gt.side, gt.ang, gt.drop));
+        var ga = drawGuyArrow(g, poleXs[gt.pi], gt.ay, gt.side, gt.ang, gt.drop);
+        s.push(ga.svg);
+        if (ga.geo) guyGeos.push(ga.geo);
         return;
       }
       var r = drawGuy(g, poleXs[gt.pi], gt.ay, gt.side, gt.ang, W);
       s.push(r.svg);
+      if (r.geo) guyGeos.push(r.geo);
       if (!guyMid) guyMid = r.mid;
     });
 
@@ -20466,6 +20588,9 @@ var ENG = (function () {
       '" font-family="sans-serif">' + tname + '</text>');
     s.push('<text x="12" y="36" font-size="9" fill="' + INK + '" font-family="sans-serif">' + meta + '</text>');
     s.push('</svg>');
+    if (guyGeos.length) {
+      try { s[0] = s[0].replace('data-army=', 'data-guys="' + encodeURIComponent(JSON.stringify(guyGeos)) + '" data-army='); } catch (eGG) {}
+    }
     return s.join("");
   }
 
@@ -24314,8 +24439,9 @@ function poleAsmOpen(moduleRow, moduleMode) {
       if (isNaN(lbx) || isNaN(sd) || x2 == null) continue;
       var lk = parseFloat(l.getAttribute("data-k")); if (isNaN(lk) || !lk) lk = 1;
       var f = lk * inv;
-      l.setAttribute("x1", (lbx - sd * 9 * f).toFixed(2));
-      l.setAttribute("y1", lby);
+      var lx2 = parseFloat(x2), ly2 = parseFloat(y2), ldx = lx2 - lbx, ldy = ly2 - lby, ldl = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
+      l.setAttribute("x1", (lbx + ldx / ldl * 9 * f).toFixed(2));
+      l.setAttribute("y1", (lby + ldy / ldl * 9 * f).toFixed(2));
       l.setAttribute("x2", x2);
       l.setAttribute("y2", y2);
       l.setAttribute("stroke-width", (0.7 * f).toFixed(3));
