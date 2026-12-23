@@ -1911,7 +1911,7 @@ const GROUPS_KEY = "pmjs_permgroups_v1";
    网页版：没有主进程，下面这套自己算（规则与 updater.js 逐条一致）。
    ★ 网页单文件版没法改自己，只能提示"请用新文件"；EXE 才会自动更。
    ★ 发新版要同时改三处版本号（updater.js、本文件、build_html.py），每次 +0.01。 */
-const APP_VER = "2.0.3";
+const APP_VER = "2.0.4";
 const APP_BUILD = "2026-12-23";
 /* v1.35：同一份代码既要跑在 EXE 里，也要跑在浏览器里。
    更新相关的文案必须分家 —— 网页版不会自动下载，"正在获取更新包…"是假话。 */
@@ -16700,6 +16700,8 @@ function asmKindOf(name) {
   /* 拉线组装件：拉线抱箍/拉线棒/拉线盘/拉线(拉紧)绝缘子/钢绞线/楔型(楔形)线夹/UT线夹；
      耐张线夹、设备线夹、并沟线夹等导线金具不属于拉线，归「其它」，避免被当成拉线标注 */
   if (/拉线绝缘子|拉紧绝缘子/.test(s)) return "guy";
+  /* U型环/U形环（拉线盘用，连接拉线棒与拉线盘）归拉线；U型挂环/U型挂板属于耐张串连接金具，不在此列 */
+  if (/U型环|U形环/.test(s) && !/挂环|挂板/.test(s)) return "guy";
   if (/拉线|钢绞线|花篮|延长环|UT型|UT线夹|楔型线夹|楔形线夹/.test(s)) return "guy";
   if (/绝缘子|瓷瓶|瓷横担/.test(s)) return "insulator";
   if (/顶抱|顶套|顶.*抱箍|抱箍.*顶|单杆双顶/.test(s)) return "topHoop";
@@ -17198,14 +17200,15 @@ var ENG = (function () {
   }
   /* 拉线组装件 → 图上 drawGuy 实际绘制的构件定位（renderFront 把各组拉线几何写入 data-guys）：
      拉线抱箍→挂环、楔型线夹→上端、钢绞线→斜线中段、拉紧绝缘子→中段绝缘子、UT 线夹→下部、
-     拉线棒→地面下、拉线盘→盘位；同一构件多件时按顺序分到各组拉线 */
+     拉线棒→地面下、U型环→拉线棒下端、拉线盘→盘位；同一构件多件时按顺序分到各组拉线 */
   function guyPartAnchor(name, kind, ctx) {
     if (!ctx || !ctx.guys || !ctx.guys.length) return null;
     var s = String(name || "").replace(/\s+/g, "");
-    if (!/拉线|钢绞线|UT型|UT线|楔型|楔形|拉紧绝缘子|延长环|花篮/.test(s)) return null;
+    if (!/拉线|钢绞线|UT型|UT线|楔型|楔形|拉紧绝缘子|延长环|花篮|U型环|U形环/.test(s)) return null;
     var key = "mid";
     if (/拉线盘/.test(s)) key = "disc";
     else if (/拉线棒/.test(s)) key = "rod";
+    else if (/U型环|U形环/.test(s)) key = "u";
     else if (/UT型|UT线|UT线夹/i.test(s)) key = "ut";
     else if (/绝缘子/.test(s)) key = "ins";
     else if (/楔型|楔形/.test(s)) key = "wedge";
@@ -17218,7 +17221,7 @@ var ENG = (function () {
     if (!g) return null;
     var pt = null;
     if (g.arrow) {
-      var fr = key === "ring" ? 0.02 : key === "wedge" ? 0.10 : key === "mid" ? 0.32 : key === "ins" ? 0.56 : key === "ut" ? 0.78 : key === "rod" ? 0.88 : 0.95;
+      var fr = key === "ring" ? 0.02 : key === "wedge" ? 0.10 : key === "mid" ? 0.32 : key === "ins" ? 0.56 : key === "ut" ? 0.78 : key === "rod" ? 0.88 : key === "u" ? 0.92 : 0.96;
       pt = { x: g.x0 + (g.x1 - g.x0) * fr, y: g.y0 + (g.y1 - g.y0) * fr };
     } else {
       pt = g[key] || null;
@@ -17887,7 +17890,7 @@ var ENG = (function () {
     return { svg: s, topY: ty };
   }
 
-  /* 拉线：抱箍挂环 → 楔型线夹 → 钢绞线 → 拉紧绝缘子 → UT线夹 → 地面 → 拉线棒 → 拉线盘 */
+  /* 拉线：抱箍挂环 → 楔型线夹 → 钢绞线 → 拉紧绝缘子 → UT线夹 → 地面 → 拉线棒 → U型环 → 拉线盘 */
   function drawGuy(g, px, ay, side, angDeg, W) {
     var s = '';
     var r = rAt(g, ay);
@@ -17921,11 +17924,14 @@ var ENG = (function () {
     var tx = x0 + ux * L * 0.88, ty = y0 + uy * L * 0.88;
     s += '<g transform="translate(' + n(tx) + ',' + n(ty) + ') rotate(' + n(deg) + ')">' +
       rc(-5.5, -3.2, 11, 6.4, "#fff", 1.0) + cir(2.5, 0, 1.5, "#fff", 0.7) + '</g>';
-    // 地面以下：拉线棒 + 拉线盘
-    var bx = fx + ux * 30, by = GY + uy * 30;
-    s += ln(fx, GY, bx, by, 1.7);
-    s += '<g transform="translate(' + n(bx) + ',' + n(by) + ') rotate(' + n(deg) + ')">' +
-      rc(-2.6, -11, 5.2, 22, "#fff", 1.0) + '</g>';
+    // 地面以下：拉线棒 + U型环 + 拉线盘
+    var bx = fx + ux * 22, by = GY + uy * 22;
+    s += ln(fx, GY, bx, by, 1.7);                    // 拉线棒
+    s += cir(bx, by, 1.9, "#fff", 0.85);             // U型环（拉线棒与拉线盘连接）
+    var dcx = bx, dcy = by + 4.2;
+    s += '<g transform="translate(' + n(dcx) + ',' + n(dcy) + ')">' +
+      rc(-9.5, -1.6, 19, 3.2, "#fff", 1.0) +        // 拉线盘
+      ln(-4.5, 1.6, -3.5, 4.0, 0.8) + ln(4.5, 1.6, 3.5, 4.0, 0.8) + '</g>';
     var geo = {
       side: side, ay: ay, arrow: false,
       ring: { x: ringX, y: ay },
@@ -17935,7 +17941,8 @@ var ENG = (function () {
       ins: { x: ix, y: iy },
       ut: { x: tx, y: ty },
       rod: { x: (fx + bx) / 2, y: (GY + by) / 2 },
-      disc: { x: bx, y: by }
+      u: { x: bx, y: by },
+      disc: { x: dcx, y: dcy }
     };
     if (RENDER_ACC) RENDER_ACC.guys.push(geo);
     return { svg: s, mid: { x: ix, y: iy }, geo: geo };
