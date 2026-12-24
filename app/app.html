@@ -1563,6 +1563,10 @@
   .dl-cnt{ font-size:11px; color:var(--v36-text3); }
   .dl-empty{ padding:18px 10px; text-align:center; color:var(--v36-text3); font-size:12px; }
   .dl-foottip{ text-align:center; font-size:10.5px; color:var(--v36-text3); padding:12px 0 2px; line-height:1.6; }
+  .dl-foot{ flex:0 0 auto; padding:5px 16px 7px; border-top:1px solid var(--v36-line); background:var(--v36-surface);
+    font-size:10.5px; line-height:1.55; color:var(--v36-text3); text-align:center; }
+  .dl-formula .dl-foot{ display:none; }
+  .dl-listtools .dl-cnt{ flex:0 0 auto; white-space:nowrap; }
 
   .dl-fields{ display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:9px 10px; }
   .dl-field{ display:flex; flex-direction:column; gap:3px; min-width:0; }
@@ -2153,7 +2157,7 @@ const GROUPS_KEY = "pmjs_permgroups_v1";
    网页版：没有主进程，下面这套自己算（规则与 updater.js 逐条一致）。
    ★ 网页单文件版没法改自己，只能提示"请用新文件"；EXE 才会自动更。
    ★ 发新版要同时改三处版本号（updater.js、本文件、build_html.py），每次 +0.01。 */
-const APP_VER = "2.0.5";
+const APP_VER = "2.0.6";
 const APP_BUILD = "2026-12-24";
 /* v1.35：同一份代码既要跑在 EXE 里，也要跑在浏览器里。
    更新相关的文案必须分家 —— 网页版不会自动下载，"正在获取更新包…"是假话。 */
